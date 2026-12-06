@@ -41,10 +41,20 @@ token variable is EMPTY (mint one with the collection's own request, or fill it 
 Prove them before handing over: every generated path must appear in `docs/transcript.md`, and the read
 requests must answer 200 on the live stack with a `.state/` token. Never commit a filled environment.
 
+## 4. The backend map
+`python3 .claude/skills/shared/export-map.py` writes `docs/map.html` from the plan and the finished
+VERIFICATION.md: one self-contained page (inline JS/SVG, no CDN, renders from `file://`) that draws the
+backend as a node canvas — audiences and the agent on the left, the org/project hub in the center, served
+objects and actions on the right with a green dot where every claim mentioning the card is PASS, the
+agent's path through an MCP channel node, and the claims in a searchable panel filterable by audience.
+Run it AFTER VERIFICATION.md is final: the dots read the claims table. Open the page once in a browser:
+every dot green, and the pass pill equal to the table's PASS count.
+
 ## Per-upgrade regression
 On a new Minimal version: fresh stack, `scripts/99-reset.sh --yes`, `scripts/run-all.sh`,
 `scripts/08-verify.sh`. Every row of VERIFICATION.md that changes behaviour is a finding.
 
 ## Output
-`scripts/08-verify.sh` (ran clean), `VERIFICATION.md`, `docs/collections/` (the three files). The chain's
+`scripts/08-verify.sh` (ran clean), `VERIFICATION.md`, `docs/collections/` (the three files),
+`docs/map.html`. The chain's
 "done": this skill's run ends `all checks passed` on the live stack.

@@ -5,6 +5,14 @@
 ### Changed
 ### Fixed
 
+## [0.6.2] - 2026-12-06
+### Added
+### Changed
+- The verify skill's hand-off now also writes the backend map: step 4 runs
+  `.claude/skills/shared/export-map.py` after VERIFICATION.md is final, so every run ships
+  `docs/map.html` alongside `docs/collections/` without a manual step.
+### Fixed
+
 ## [0.6.1] - 2026-12-06
 ### Changed
 - The public-sync rules are declarative and fail closed: what never goes public is ONE list — the
