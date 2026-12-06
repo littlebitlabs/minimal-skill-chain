@@ -32,10 +32,18 @@ actually ran (the transcript), not from intentions. Then two sections:
 - **How to re-run** — the three commands (stack up, `scripts/run-all.sh` from reset, `scripts/08-verify.sh`).
 Secrets stay masked everywhere.
 
+## 3. The hand-off collections
+`python3 .claude/skills/shared/export-collections.py` writes `docs/collections/` from the plan and the
+definitions: a Postman v2.1 collection (Bruno and Insomnia import it too), its environment, and an OpenAPI
+3.0 spec — the same hand-off minimal-pitstop ships per dataset. They are credential-free by design: every
+token variable is EMPTY (mint one with the collection's own request, or fill it locally from `.state/`).
+Prove them before handing over: every generated path must appear in `docs/transcript.md`, and the read
+requests must answer 200 on the live stack with a `.state/` token. Never commit a filled environment.
+
 ## Per-upgrade regression
 On a new Minimal version: fresh stack, `scripts/99-reset.sh --yes`, `scripts/run-all.sh`,
 `scripts/08-verify.sh`. Every row of VERIFICATION.md that changes behaviour is a finding.
 
 ## Output
-`scripts/08-verify.sh` (ran clean), `VERIFICATION.md`. The chain's "done": this skill's run ends
-`all checks passed` on the live stack.
+`scripts/08-verify.sh` (ran clean), `VERIFICATION.md`, `docs/collections/` (the three files). The chain's
+"done": this skill's run ends `all checks passed` on the live stack.

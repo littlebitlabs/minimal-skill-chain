@@ -1,0 +1,764 @@
+{
+  "info": {
+    "name": "Library Lending \u2014 chain-built backend on Minimal",
+    "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: A library-lending backend. Members borrow copies and no copy is lent twice at once. Librarians see only their own branch. Members see their own loans. An AI reminder agent reads overdue loans and records one reminder per loan, and can do nothing else. Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "tokens",
+      "description": "A token is minted by its OWNER (the five headers say who), then replaces all five. The environment's {{token}} is empty on purpose: run the mint request and paste access_token from the answer.",
+      "item": [
+        {
+          "name": "mint a read-only token (mia)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "mia"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "member"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/system/api/v1/access/token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "system",
+                "api",
+                "v1",
+                "access",
+                "token"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"mia-app\",\n  \"description\": \"mia, via the collection\",\n  \"roles\": \"member\",\n  \"key_type\": \"-r--\",\n  \"token_type\": \"user\",\n  \"expires_in_days\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "read with the token only",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/my_loans?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "my_loans"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "audience: member (mia, max, mo)",
+      "item": [
+        {
+          "name": "read my_loans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "mia"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "member"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/my_loans?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "my_loans"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: member_id \u2014 loans joined to copies+books; carries member_id; rule binds it to X-User-Id"
+          }
+        },
+        {
+          "name": "read available_copies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "mia"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "member"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/available_copies?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "available_copies"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: none \u2014 copies with status=available joined to books; literal WHERE, no rule"
+          }
+        },
+        {
+          "name": "read books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "mia"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "member"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/books?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "table; rule: none \u2014 the public catalog; served as-is"
+          }
+        },
+        {
+          "name": "action: borrow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "mia"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "member"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/v1/lib/lend/loans/borrow?version=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "v1",
+                "lib",
+                "lend",
+                "loans",
+                "borrow"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"copy_id\": 1,\n  \"member_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "action 'borrow' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: copies.status CHECK ('available','out','repair'); claim-first UPDATE: only one caller turns available->out; partial unique index uq_open_loan_per_copy ON loans(copy_id) WHERE status='out'"
+          }
+        }
+      ]
+    },
+    {
+      "name": "audience: librarian (lena, liam)",
+      "item": [
+        {
+          "name": "read branch_loans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "lena"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "librarian"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/branch_loans?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "branch_loans"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: librarian_id \u2014 loans -> copies (branch_id) joined to the librarians membership table; carries librarian_id; rule binds it to X-User-Id"
+          }
+        },
+        {
+          "name": "read available_copies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "lena"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "librarian"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/available_copies?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "available_copies"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: none \u2014 same open view"
+          }
+        },
+        {
+          "name": "read books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "lena"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "librarian"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/books?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "lib",
+                "lend",
+                "pg",
+                "library",
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "table; rule: none \u2014 catalog"
+          }
+        },
+        {
+          "name": "action: return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "library"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "lending"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "lena"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "librarian"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/v1/lib/lend/loans/return?version=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "v1",
+                "lib",
+                "lend",
+                "loans",
+                "return"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loan_id\": 1,\n  \"librarian_id\": 1,\n  \"copy_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "action 'return' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: claim-first UPDATE on status='out': a loan is returned once; branch check inside the claim's WHERE, from the membership table, never the body"
+          }
+        }
+      ]
+    },
+    {
+      "name": "agent over MCP: reminder-agent",
+      "description": "The agent channel is JSON-RPC on the MCP port; the token is an mcp-type token whose key_type gates each tool's verb. {{agent_token}} is empty on purpose.",
+      "item": [
+        {
+          "name": "health (no credential)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/ops/v1/health",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "ops",
+                "v1",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "auto_read_rows (agent_overdue_loans)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"library\",\n      \"table\": \"agent_overdue_loans\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "auto_read_rows (agent_reminders)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"library\",\n      \"table\": \"agent_reminders\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "call_api (remind)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"call_api\",\n    \"arguments\": {\n      \"uri\": \"lib/rmd/reminders/record\",\n      \"method\": \"post\",\n      \"version\": \"1\",\n      \"body\": {\n        \"recorded_by\": 1,\n        \"loan_id\": 1\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "the ONE governed action. read overdue loans; record exactly one reminder per loan; nothing else"
+          }
+        }
+      ]
+    }
+  ]
+}

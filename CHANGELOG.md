@@ -5,6 +5,17 @@
 ### Changed
 ### Fixed
 
+## [0.4.0] - 2026-12-06
+### Added
+- The hand-off collections, leveraged from minimal-pitstop's per-dataset downloads:
+  `.claude/skills/shared/export-collections.py` generates `docs/collections/` (Postman v2.1 collection +
+  environment + OpenAPI 3.0) from `backend-plan.yaml` and `definitions/`, credential-free — every token
+  variable ships EMPTY, pitstop's rule. Generated for both examples; every path cross-checked against the
+  real transcripts (27/27) and the read requests replayed live on the stack (10/10 answered 200). The
+  verify skill now ends with this hand-off.
+### Changed
+### Fixed
+
 ## [0.3.1] - 2026-12-06
 ### Added
 - `scripts/sync-public.sh`: the public repository is now a one-commit-per-release snapshot with its own

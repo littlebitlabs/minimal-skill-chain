@@ -1,0 +1,387 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Library Lending \u2014 chain-built backend on Minimal",
+    "version": "0.4.0",
+    "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: A library-lending backend. Members borrow copies and no copy is lent twice at once. Librarians see only their own branch. Members see their own loans. An AI reminder agent reads overdue loans and records one reminder per loan, and can do nothing else. Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway. The MCP agent channel is JSON-RPC, not REST; it is in the Postman collection only."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:15045"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "LBAccessToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "LB-Access-Token"
+      }
+    }
+  },
+  "paths": {
+    "/minimal/api/rest/auto/v1/lib/lend/pg/library/my_loans": {
+      "get": {
+        "summary": "read my_loans (audience: member)",
+        "description": "view; rule: member_id \u2014 loans joined to copies+books; carries member_id; rule binds it to X-User-Id",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "library"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lending"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "mia"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "member"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/lib/lend/pg/library/available_copies": {
+      "get": {
+        "summary": "read available_copies (audience: librarian)",
+        "description": "view; rule: none \u2014 same open view",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "library"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lending"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lena"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "librarian"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/lib/lend/pg/library/books": {
+      "get": {
+        "summary": "read books (audience: librarian)",
+        "description": "table; rule: none \u2014 catalog",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "library"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lending"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lena"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "librarian"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/lib/lend/loans/borrow": {
+      "post": {
+        "summary": "borrow (caller: member)",
+        "description": "action 'borrow' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: copies.status CHECK ('available','out','repair'); claim-first UPDATE: only one caller turns available->out; partial unique index uq_open_loan_per_copy ON loans(copy_id) WHERE status='out'",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "copy_id": {
+                    "example": 1
+                  },
+                  "member_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/lib/lend/pg/library/branch_loans": {
+      "get": {
+        "summary": "read branch_loans (audience: librarian)",
+        "description": "view; rule: librarian_id \u2014 loans -> copies (branch_id) joined to the librarians membership table; carries librarian_id; rule binds it to X-User-Id",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "library"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lending"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lena"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "librarian"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/lib/lend/loans/return": {
+      "post": {
+        "summary": "return (caller: librarian)",
+        "description": "action 'return' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: claim-first UPDATE on status='out': a loan is returned once; branch check inside the claim's WHERE, from the membership table, never the body",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "loan_id": {
+                    "example": 1
+                  },
+                  "librarian_id": {
+                    "example": 1
+                  },
+                  "copy_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    }
+  }
+}

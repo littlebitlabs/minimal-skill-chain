@@ -1,0 +1,688 @@
+{
+  "info": {
+    "name": "Tickets \u2014 chain-built backend on Minimal",
+    "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: event tickets \u2014 fans buy seats (none sold twice), gate staff scan only their own event, organisers see their own sales, an AI agent refunds up to a cap Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "tokens",
+      "description": "A token is minted by its OWNER (the five headers say who), then replaces all five. The environment's {{token}} is empty on purpose: run the mint request and paste access_token from the answer.",
+      "item": [
+        {
+          "name": "mint a read-only token (ana)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "ana"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "fan"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/system/api/v1/access/token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "system",
+                "api",
+                "v1",
+                "access",
+                "token"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ana-app\",\n  \"description\": \"ana, via the collection\",\n  \"roles\": \"fan\",\n  \"key_type\": \"-r--\",\n  \"token_type\": \"user\",\n  \"expires_in_days\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "read with the token only",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/open_seats?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "tix",
+                "box",
+                "pg",
+                "tickets",
+                "open_seats"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "audience: fan (ana, ben, cy)",
+      "item": [
+        {
+          "name": "read open_seats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "ana"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "fan"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/open_seats?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "tix",
+                "box",
+                "pg",
+                "tickets",
+                "open_seats"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: none \u2014 seats still open, joined to events for name and price; a literal WHERE state = 'open', the same for every fan"
+          }
+        },
+        {
+          "name": "read my_orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "ana"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "fan"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/my_orders?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "tix",
+                "box",
+                "pg",
+                "tickets",
+                "my_orders"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: fan_id \u2014 orders joined to events and seats; the order carries fan_id, the rule binds it"
+          }
+        },
+        {
+          "name": "action: buy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "ana"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "fan"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/v1/tix/box/orders/buy?version=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "v1",
+                "tix",
+                "box",
+                "orders",
+                "buy"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": 1,\n  \"seat_no\": 1,\n  \"seat_id\": 1,\n  \"fan_id\": 1,\n  \"amount_cents\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "action 'buy' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: seats UNIQUE (event_id, seat_no) \u2014 a seat exists once; orders UNIQUE (seat_id) \u2014 a seat is sold once, whoever writes; orders (seat_id, event_id) composite FK \u2192 seats (id, event_id) \u2014 an order's event must be its seat's event; CHECKs \u2014 seats.state in (open, sold); orders.status in (paid, scanned, refunded); amounts > 0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "audience: gate (gus, gia)",
+      "item": [
+        {
+          "name": "read gate_tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "gus"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "gate"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/gate_tickets?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "tix",
+                "box",
+                "pg",
+                "tickets",
+                "gate_tickets"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: viewer_id \u2014 orders joined to staff_events on the order's event: one row per ticket per staff member of its event; viewer_id is the staff id, the rule binds it"
+          }
+        },
+        {
+          "name": "action: record-scan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "gus"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "gate"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/v1/tix/box/scans/record?version=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "v1",
+                "tix",
+                "box",
+                "scans",
+                "record"
+              ],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"event_id\": 1,\n  \"staff_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "action 'record-scan' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: scans UNIQUE (order_id) \u2014 one scan per ticket"
+          }
+        }
+      ]
+    },
+    {
+      "name": "audience: organiser (ollie, oren)",
+      "item": [
+        {
+          "name": "read organiser_sales",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "tix"
+              },
+              {
+                "key": "X-Project-Id",
+                "value": "box"
+              },
+              {
+                "key": "X-Space-Id",
+                "value": "dev"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "ollie"
+              },
+              {
+                "key": "X-User-Roles",
+                "value": "organiser"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/organiser_sales?ps=5&pg=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "minimal",
+                "api",
+                "rest",
+                "auto",
+                "v1",
+                "tix",
+                "box",
+                "pg",
+                "tickets",
+                "organiser_sales"
+              ],
+              "query": [
+                {
+                  "key": "ps",
+                  "value": "5"
+                },
+                {
+                  "key": "pg",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "view; rule: organiser_id \u2014 orders joined to events; the view carries events.organiser_id, the rule binds it"
+          }
+        }
+      ]
+    },
+    {
+      "name": "agent over MCP: care-agent",
+      "description": "The agent channel is JSON-RPC on the MCP port; the token is an mcp-type token whose key_type gates each tool's verb. {{agent_token}} is empty on purpose.",
+      "item": [
+        {
+          "name": "health (no credential)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/ops/v1/health",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "ops",
+                "v1",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "auto_read_rows (agent_events)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"tickets\",\n      \"table\": \"agent_events\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "auto_read_rows (agent_orders)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"tickets\",\n      \"table\": \"agent_orders\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "auto_read_rows (agent_payments)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"tickets\",\n      \"table\": \"agent_payments\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "call_api (refund)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "LB-Access-Token",
+                "value": "{{agent_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{mcp_base}}/minimal/mcp/rpc/v1",
+              "host": [
+                "{{mcp_base}}"
+              ],
+              "path": [
+                "minimal",
+                "mcp",
+                "rpc",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"call_api\",\n    \"arguments\": {\n      \"uri\": \"tix/care/orders/refund\",\n      \"method\": \"post\",\n      \"version\": \"1\",\n      \"body\": {\n        \"order_id\": 1,\n        \"amount_cents\": 1\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "the ONE governed action. refunds up to 2000 cents, one refund per ticket, nothing else"
+          }
+        }
+      ]
+    }
+  ]
+}
