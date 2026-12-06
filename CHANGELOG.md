@@ -5,6 +5,18 @@
 ### Changed
 ### Fixed
 
+## [0.6.0] - 2026-12-06
+### Added
+- The backend map: `.claude/skills/shared/export-map.py` renders `backend-plan.yaml` +
+  `VERIFICATION.md` as `docs/map.html` — a single self-contained, offline, pannable/zoomable node
+  canvas (audiences and the agent on the left, the org/project hub in the center, served objects and
+  actions on the right with a green dot when every claim that mentions them is PASS, the agent's edges
+  through an MCP channel node, and a claims side panel filterable by audience). Generated for both
+  examples; no build step, no CDN, inline JS/SVG only. Cards drag to rearrange (edges follow);
+  the header carries the Littlebit Labs mark and the canvas a made-with-Minimal badge.
+### Changed
+### Fixed
+
 ## [0.5.0] - 2026-12-06
 ### Added
 - Full pitstop parity for the hand-off collections: Bruno (native `.bruno/` folder with

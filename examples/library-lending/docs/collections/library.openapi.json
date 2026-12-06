@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Library Lending \u2014 chain-built backend on Minimal",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: A library-lending backend. Members borrow copies and no copy is lent twice at once. Librarians see only their own branch. Members see their own loans. An AI reminder agent reads overdue loans and records one reminder per loan, and can do nothing else. Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway. The MCP agent channel is JSON-RPC, not REST; it is in the Postman collection only."
   },
   "servers": [

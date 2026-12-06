@@ -1,7 +1,7 @@
 ---
 description: Build a verified backend on Minimal with the ten-skill chain in this repository (plan → model → serve → govern → logic → agent → go-live → verify). Use when asked to build a backend on Minimal from a problem statement, to re-run or resume the chain, or to regression-test it on a new Minimal release.
 ---
-<!-- generated from minimal-chain-SKILL.md v0.5.0 by scripts/render-agent-skills.sh — do not edit by hand -->
+<!-- generated from minimal-chain-SKILL.md v0.6.0 by scripts/render-agent-skills.sh — do not edit by hand -->
 
 
 # The Minimal skill chain — run it with your agent
