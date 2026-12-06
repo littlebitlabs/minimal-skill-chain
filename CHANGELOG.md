@@ -5,6 +5,13 @@
 ### Changed
 ### Fixed
 
+## [0.6.1] - 2026-12-06
+### Changed
+- The public-sync rules are declarative and fail closed: what never goes public is ONE list — the
+  `export-ignore` lines of `.gitattributes` (PLAN.md, MEMORY.md, the rules file itself; .gitignore-style
+  patterns). `git archive` drops those paths natively, and `scripts/sync-public.sh` now refuses to run
+  if the rules are missing from HEAD or an ignored path shows up in the export.
+
 ## [0.6.0] - 2026-12-06
 ### Added
 - The backend map: `.claude/skills/shared/export-map.py` renders `backend-plan.yaml` +
