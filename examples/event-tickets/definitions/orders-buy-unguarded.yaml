@@ -1,0 +1,76 @@
+# The experiment's definition, not the app's: buying a seat the way that LOOKS right and is not.
+# It reads the seat's state in one step, checks it in the next, and only then writes - so two calls at the
+# same instant both see "open" and both pass. scripts/race-unguarded.sh registers it, switches the
+# database's own guard off (the unique index on orders per seat), races it, shows the double win, and puts
+# everything back. With the guard on, even this version cannot sell a seat twice.
+# Registered by scripts/race-unguarded.sh, which fills in __BOX_APP_PASSWORD__ (never stored in this file).
+
+identifiers:
+  org_id: tix
+  project_id: box
+  feature_id: orders
+  space_id: dev
+  user_id: mcp:tix-builder
+
+permission:
+  - fan
+
+http:
+  uri: orders/buy-unguarded
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { fan_id = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      SELECT id, state FROM seats
+      WHERE event_id = ?:event_id AND seat_no = ?:seat_no
+    omit: true
+  - sql: >-
+      SELECT price_cents FROM events WHERE id = ?:event_id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 or step_1[1].state ~= "open" then error("seat is not open any more") end
+        return { seat_id = step_1[1].id, amount_cents = step_2[1].price_cents }
+      end
+    omit: true
+  - sql: >-
+      UPDATE seats SET state = 'sold' WHERE id = ?:seat_id
+    omit: true
+  - sql: >-
+      WITH o AS (
+        INSERT INTO orders (event_id, seat_id, fan_id, status, amount_cents)
+        VALUES (?:event_id, ?:seat_id, ?:fan_id, 'paid', ?:amount_cents)
+        RETURNING id, amount_cents
+      )
+      INSERT INTO payments (order_id, kind, amount_cents)
+      SELECT id, 'charge', amount_cents FROM o
+      RETURNING order_id, amount_cents AS charged_cents
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: box_app
+  password: __BOX_APP_PASSWORD__
+  name: tickets
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

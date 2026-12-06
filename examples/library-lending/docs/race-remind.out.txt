@@ -1,0 +1,41 @@
+round 1, loan 22, two callers record a reminder
+   rea  sent +0.00 ms  answered +6 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   ria  sent +0.12 ms  answered +3 ms  201  reminder 6
+   -> ok: winners ['ria'], reminders for the loan 1
+round 2, loan 23, two callers record a reminder
+   rea  sent +0.12 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   ria  sent +0.00 ms  answered +2 ms  201  reminder 9
+   -> ok: winners ['ria'], reminders for the loan 1
+round 3, loan 24, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 10
+   ria  sent +0.08 ms  answered +3 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   -> ok: winners ['rea'], reminders for the loan 1
+round 4, loan 25, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 12
+   ria  sent +0.09 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   -> ok: winners ['rea'], reminders for the loan 1
+round 5, loan 26, two callers record a reminder
+   rea  sent +0.09 ms  answered +2 ms  201  reminder 15
+   ria  sent +0.00 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   -> ok: winners ['rea'], reminders for the loan 1
+round 6, loan 27, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 17
+   ria  sent +0.09 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   -> ok: winners ['rea'], reminders for the loan 1
+round 7, loan 28, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   ria  sent +0.08 ms  answered +2 ms  201  reminder 19
+   -> ok: winners ['ria'], reminders for the loan 1
+round 8, loan 29, two callers record a reminder
+   rea  sent +0.08 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   ria  sent +0.00 ms  answered +2 ms  201  reminder 20
+   -> ok: winners ['ria'], reminders for the loan 1
+round 9, loan 30, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   ria  sent +0.12 ms  answered +2 ms  201  reminder 22
+   -> ok: winners ['ria'], reminders for the loan 1
+round 10, loan 31, two callers record a reminder
+   rea  sent +0.08 ms  answered +2 ms  201  reminder 25
+   ria  sent +0.00 ms  answered +2 ms  424  reminder refused: the loan must be open, past due, and not yet reminded
+   -> ok: winners ['rea'], reminders for the loan 1
+10 of 10 rounds had exactly one winner (two callers reminding one loan)

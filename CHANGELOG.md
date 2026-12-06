@@ -1,0 +1,62 @@
+# CHANGELOG.md — Keep a Changelog (https://keepachangelog.com)
+
+## [Unreleased]
+### Added
+### Changed
+### Fixed
+
+## [0.3.1] - 2026-12-06
+### Added
+- `scripts/sync-public.sh`: the public repository is now a one-commit-per-release snapshot with its own
+  history, built from HEAD minus the private development logs (`PLAN.md`, `MEMORY.md`), which no longer
+  go public at all.
+### Changed
+- Redacted internal traces from everything the public repository carries: the look-around docker surveys
+  in both examples' command records mask unrelated stack names and machine paths (statuses and ports stay
+  real, and each record says what is masked); the spec, shared reference and this changelog no longer name
+  the private hand-build repos, machine paths, or the owner's initials.
+### Fixed
+
+## [0.3.0] - 2026-12-06
+### Added
+- `agent-skills/`: the chain adapter in every coding agent's native format (Cursor, Copilot, Codex,
+  OpenCode, Windsurf, Cline, RooCode, Aider, Junie, Kiro, Antigravity, Hermes), rendered from one canonical
+  `minimal-chain-SKILL.md` by `scripts/render-agent-skills.sh` — same pattern as minimal-pitstop's
+  agent-skills folder. SHA256SUMS included; Claude Code stays native via `.claude/skills/`.
+### Changed
+### Fixed
+
+## [0.2.0] - 2026-12-06
+### Added
+- Second full chain run, on the LATEST Minimal (Core 0.69.2, minimal-setup 0.3.0, Relay 0.2.4): the
+  library-lending backend — `backend-plan.yaml`, `db/`, `definitions/`, `scripts/` (02→09, run-all,
+  race harness + negative controls, reset), `docs/` (commands, transcript, mcp-coverage, race outputs),
+  this run's `VERIFICATION.md` (30 claims, all PASS, clean-slate run-all + read-only verify both green).
+- `docs/latest-minimal-notes.md`: every divergence vs the 0.62.13 baseline — tables auto-catalogued
+  fully locked (hidden = 403, not 412), MCP standing sessions, unprefixed MCP user ids, key_type gating
+  each tool's semantic verb (agent key is now `cr--`), a token may not mint a broader token (closes the
+  baseline's "agent loosens its own rules" finding at the Minimal layer), new refusal messages, small
+  operational gotchas.
+### Changed
+- The library-lending run is promoted to `examples/library-lending/` (its own README; records refreshed from
+  a fresh clean-slate rerun, still 30/30 PASS); the repo root is clean again for the next chain run. Root
+  README now names both examples and the 0.69.2 verification.
+- `shared/reference.md` and the step skills now state the **0.69.2 baseline** (auto-catalogued fully-locked
+  tables, hidden = 403; standing MCP sessions; unprefixed MCP user ids; key_type per-verb gating, agent key
+  `cr--`; no broader-token minting; new refusal messages; the deprecated-fields note on definitions). The
+  agent skill's attack step is now "the escalations": Minimal's gates refused in turn, then the database line
+  proven with a builder-registered rule-free what-if. 0.62.13 behaviour stays recorded in
+  `examples/event-tickets/` and `docs/latest-minimal-notes.md`.
+### Fixed
+
+## [0.1.0] - 2026-12-06
+### Added
+- The ten chain skills (`.claude/skills/`): plan, model, serve, govern, logic, agent, go-live, verify, reset,
+  orchestrator, plus `shared/` (reference, bash lib, MCP helper). Lifted unchanged from the event-tickets
+  chain build of 2026-11-19 (verified on Minimal Core 0.62.13: 28/28 claims PASS).
+- The design spec (`specs/minimal-skill-chain.md`), including the owner's recorded decisions of 2026-11-19.
+- The complete worked example (`examples/event-tickets/`): plan file, SQL, definitions, check scripts,
+  VERIFICATION.md, command record and MCP-coverage table, copied from the tracked files of the original
+  build (secrets were never committed there; `.state/` and the live stack are git-ignored).
+- README for outside users (input, quickstart, human pause, framework notes for ADK/Dify, production
+  warning), SECURITY.md, VERSION.

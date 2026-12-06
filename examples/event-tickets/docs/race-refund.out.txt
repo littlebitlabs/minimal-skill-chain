@@ -1,0 +1,41 @@
+round 1, order 22, two callers refund 500
+   cara  sent +0.13 ms  answered +3 ms  201  payment 27
+   cora  sent +0.00 ms  answered +6 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   -> ok: winners ['cara'], refund payments for the order 1, order refunded
+round 2, order 23, two callers refund 500
+   cara  sent +0.10 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   cora  sent +0.00 ms  answered +2 ms  201  payment 28
+   -> ok: winners ['cora'], refund payments for the order 1, order refunded
+round 3, order 24, two callers refund 500
+   cara  sent +0.00 ms  answered +2 ms  201  payment 29
+   cora  sent +0.08 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   -> ok: winners ['cara'], refund payments for the order 1, order refunded
+round 4, order 25, two callers refund 500
+   cara  sent +0.08 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   cora  sent +0.00 ms  answered +2 ms  201  payment 30
+   -> ok: winners ['cora'], refund payments for the order 1, order refunded
+round 5, order 26, two callers refund 500
+   cara  sent +0.00 ms  answered +2 ms  201  payment 31
+   cora  sent +0.11 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   -> ok: winners ['cara'], refund payments for the order 1, order refunded
+round 6, order 27, two callers refund 500
+   cara  sent +0.00 ms  answered +3 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   cora  sent +0.08 ms  answered +3 ms  201  payment 32
+   -> ok: winners ['cora'], refund payments for the order 1, order refunded
+round 7, order 28, two callers refund 500
+   cara  sent +0.00 ms  answered +3 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   cora  sent +0.08 ms  answered +3 ms  201  payment 33
+   -> ok: winners ['cora'], refund payments for the order 1, order refunded
+round 8, order 29, two callers refund 500
+   cara  sent +0.14 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   cora  sent +0.00 ms  answered +2 ms  201  payment 34
+   -> ok: winners ['cora'], refund payments for the order 1, order refunded
+round 9, order 30, two callers refund 500
+   cara  sent +0.00 ms  answered +2 ms  201  payment 35
+   cora  sent +0.09 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   -> ok: winners ['cara'], refund payments for the order 1, order refunded
+round 10, order 31, two callers refund 500
+   cara  sent +0.00 ms  answered +2 ms  201  payment 36
+   cora  sent +0.08 ms  answered +2 ms  424  refund refused: the order must be paid, and the amount at most the order and 2000 cents
+   -> ok: winners ['cara'], refund payments for the order 1, order refunded
+10 of 10 rounds had exactly one winner (two callers refunding one order)

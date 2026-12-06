@@ -1,0 +1,81 @@
+round 1, seat R882692567-1 (id 36), 2 fans
+   ana   sent +0.08 ms  answered +4 ms  201  order 32
+   ben   sent +0.00 ms  answered +5 ms  201  order 33
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ana,ben), charges 2
+round 2, seat R882692567-2 (id 37), 2 fans
+   ana   sent +0.00 ms  answered +3 ms  201  order 35
+   ben   sent +0.09 ms  answered +2 ms  201  order 34
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ben,ana), charges 2
+round 3, seat R882692567-3 (id 38), 2 fans
+   ana   sent +0.08 ms  answered +3 ms  201  order 37
+   ben   sent +0.00 ms  answered +2 ms  201  order 36
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ben,ana), charges 2
+round 4, seat R882692567-4 (id 39), 2 fans
+   ana   sent +0.00 ms  answered +3 ms  201  order 39
+   ben   sent +0.09 ms  answered +2 ms  201  order 38
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ben,ana), charges 2
+round 5, seat R882692567-5 (id 40), 2 fans
+   ana   sent +0.00 ms  answered +2 ms  201  order 40
+   ben   sent +0.08 ms  answered +3 ms  201  order 41
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ana,ben), charges 2
+round 6, seat R882692567-6 (id 41), 2 fans
+   ana   sent +0.00 ms  answered +3 ms  201  order 43
+   ben   sent +0.07 ms  answered +2 ms  201  order 42
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ben,ana), charges 2
+round 7, seat R882692567-7 (id 42), 2 fans
+   ana   sent +0.00 ms  answered +2 ms  201  order 44
+   ben   sent +0.08 ms  answered +3 ms  201  order 45
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ana,ben), charges 2
+round 8, seat R882692567-8 (id 43), 2 fans
+   ana   sent +0.00 ms  answered +2 ms  201  order 46
+   ben   sent +0.08 ms  answered +3 ms  201  order 47
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ana,ben), charges 2
+round 9, seat R882692567-9 (id 44), 2 fans
+   ana   sent +0.08 ms  answered +3 ms  201  order 49
+   ben   sent +0.00 ms  answered +2 ms  201  order 48
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ben,ana), charges 2
+round 10, seat R882692567-10 (id 45), 2 fans
+   ana   sent +0.08 ms  answered +3 ms  201  order 51
+   ben   sent +0.00 ms  answered +2 ms  201  order 50
+   -> not ok: winners ['ana', 'ben'], seat sold, orders for the seat 2 (fan ben,ana), charges 2
+round 1, order 61, two callers refund 500
+   cara  sent +0.09 ms  answered +4 ms  201  payment 67
+   cora  sent +0.00 ms  answered +3 ms  201  payment 66
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 2, order 62, two callers refund 500
+   cara  sent +0.09 ms  answered +3 ms  201  payment 69
+   cora  sent +0.00 ms  answered +2 ms  201  payment 68
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 3, order 63, two callers refund 500
+   cara  sent +0.07 ms  answered +2 ms  201  payment 71
+   cora  sent +0.00 ms  answered +2 ms  201  payment 70
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 4, order 64, two callers refund 500
+   cara  sent +0.10 ms  answered +2 ms  201  payment 72
+   cora  sent +0.00 ms  answered +2 ms  201  payment 73
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 5, order 65, two callers refund 500
+   cara  sent +0.08 ms  answered +2 ms  201  payment 74
+   cora  sent +0.00 ms  answered +2 ms  201  payment 75
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 6, order 66, two callers refund 500
+   cara  sent +0.08 ms  answered +2 ms  201  payment 77
+   cora  sent +0.00 ms  answered +2 ms  201  payment 76
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 7, order 67, two callers refund 500
+   cara  sent +0.00 ms  answered +3 ms  201  payment 79
+   cora  sent +0.09 ms  answered +2 ms  201  payment 78
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 8, order 68, two callers refund 500
+   cara  sent +0.11 ms  answered +2 ms  201  payment 80
+   cora  sent +0.00 ms  answered +3 ms  201  payment 81
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 9, order 69, two callers refund 500
+   cara  sent +0.00 ms  answered +2 ms  201  payment 82
+   cora  sent +0.08 ms  answered +2 ms  201  payment 83
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+round 10, order 70, two callers refund 500
+   cara  sent +0.10 ms  answered +3 ms  201  payment 84
+   cora  sent +0.00 ms  answered +3 ms  201  payment 85
+   -> not ok: winners ['cara', 'cora'], refund payments for the order 2, order refunded
+0 of 10 rounds had exactly one winner (two callers refunding one order)

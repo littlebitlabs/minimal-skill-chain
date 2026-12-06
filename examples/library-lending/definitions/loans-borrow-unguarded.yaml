@@ -1,0 +1,67 @@
+# The negative control (an experiment, not a chapter): the borrow WITHOUT the claim. It reads the copy in
+# one step and writes in the next - the shape that LOOKS right and is not. With the database's unique index
+# off (scripts/race-unguarded.sh drops uq_open_loan_per_copy for the run), two members at the same instant
+# both read "available" and both write a loan: the copy is lent twice. This exists to prove the race harness
+# in scripts/race.py CAN fail; a harness that cannot fail proves nothing.
+# Registered and deleted by scripts/race-unguarded.sh; never part of the live system.
+
+identifiers:
+  org_id: library
+  project_id: lending
+  feature_id: loans
+  space_id: dev
+  user_id: mcp:lib-builder
+
+permission:
+  - member
+
+http:
+  uri: loans/borrow-unguarded
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { member_id = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      SELECT status FROM copies WHERE id = ?:copy_id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 or step_1[1].status ~= "available" then error("copy is not available") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      UPDATE copies SET status = 'out' WHERE id = ?:copy_id
+    omit: true
+  - sql: >-
+      INSERT INTO loans (copy_id, member_id, due_date, status)
+      VALUES (?:copy_id, ?:member_id, now() + interval '14 days', 'out')
+      RETURNING id AS loan_id, copy_id, member_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: lib_app
+  password: __LIB_APP_PASSWORD__
+  name: library
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

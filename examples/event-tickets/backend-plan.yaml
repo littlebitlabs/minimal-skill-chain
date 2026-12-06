@@ -1,0 +1,130 @@
+# backend-plan.yaml — written by the minimal-plan skill, 2026-11-19. Read by every other chain skill.
+# Problem statement: an event-tickets backend. Fans buy seats and none is sold twice. Gate staff scan
+# tickets, and see only their own event. Organisers see their own sales. An AI care agent refunds up to
+# a cap, one refund per ticket, and cannot do anything else.
+#
+# limits check (shared/reference.md §8):
+# - 8.1/8.4: every scoped read is ONE column of ONE object: plain column rules where the object carries the
+#   owner (my_orders.fan_id); a view carries the scope where it crosses a relation (gate_tickets joins
+#   staff_events and the rule binds viewer_id; organiser_sales carries events.organiser_id).
+# - 8.2/8.3: all rules bind X-User-Id; nothing keys on X-Org-Id or an invented header (both refusals are
+#   govern checks).
+# - 8.5: the four views are indexed one by one.
+# - 8.6: the box project is created while the database is empty; the project-level index is never run; only
+#   served objects are indexed, so the people tables and internal_notes answer 412.
+# - 8.7: org abbreviation "tix" (3 ≤ 5).
+# - 8.9: the agent lives in its own project (care), bounded by logins agent_care (reads three views) and
+#   agent_refund (triggers keyed on session_user with pinned search_path, unique one-refund-per-order);
+#   its definition's permission names only admin: no human door in a project the agent can write.
+# - 8.10: roles are ALTERed, never dropped and recreated.
+# - 8.11: orders (seat_id, event_id) is a composite foreign key onto seats (id, event_id): the database
+#   refuses an order whose event does not match its seat's event.
+
+concept: event tickets — fans buy seats (none sold twice), gate staff scan only their own event, organisers see their own sales, an AI agent refunds up to a cap
+
+org:     {id: tix, name: Tickets, abbreviation: tix}
+project: {id: box, name: Box Office, abbreviation: box, database: tickets}
+agent_project: {id: care, name: Care, abbreviation: care}
+space: dev
+stack: {compose_project: tixc-core, minimal_port: 14945, mcp_port: 14946}
+
+logins:
+  owner: tix_owner          # owns the database, runs the DDL
+  api: box_api              # the box project registers this; SELECT only on events and the four views
+  app: box_app              # orders/buy and scans/record run with this
+  agent_read: agent_care    # the care project registers this; SELECT only on the three agent views
+  agent_act: agent_refund   # orders/refund runs with this; the triggers and the unique index bound it
+
+audiences:
+  - role: fan
+    users: [ana, ben, cy]
+    reads:
+      - {object: open_seats, kind: view, rule: null, via: "seats still open, joined to events for name and price; a literal WHERE state = 'open', the same for every fan"}
+      - {object: my_orders, kind: view, rule: fan_id, via: "orders joined to events and seats; the order carries fan_id, the rule binds it"}
+  - role: gate
+    users: [gus, gia]          # gus staffs event 1, gia staffs event 2; event 3 is unstaffed
+    reads:
+      - {object: gate_tickets, kind: view, rule: viewer_id, via: "orders joined to staff_events on the order's event: one row per ticket per staff member of its event; viewer_id is the staff id, the rule binds it"}
+  - role: organiser
+    users: [ollie, oren]       # ollie owns events 1 and 3, oren owns event 2
+    reads:
+      - {object: organiser_sales, kind: view, rule: organiser_id, via: "orders joined to events; the view carries events.organiser_id, the rule binds it"}
+
+tables: [fans, organisers, gate_staff, events, seats, orders, payments, scans, staff_events, internal_notes]
+served_tables: [events]        # the public catalogue; everything else is reached through views or not at all
+hidden: [internal_notes]       # never indexed, never granted to box_api → 412 (the people/order tables are unserved the same way; internal_notes is the asserted check)
+
+# seed design (db/seed.sql), so every audience's visible ids differ and govern's lists are exact:
+#   events: 1 Riverside Concert (ollie, River Hall, 4500) · 2 Comedy Night (oren, Club 9, 2500) · 3 Jazz Evening (ollie, River Hall, 1500)
+#   seats:  e1 A1–A4 (ids 1–4) · e2 B1–B3 (5–7) · e3 C1–C2 (8–9); A1, A2, B1 sold, the rest open
+#   orders: 1 ana e1 A1 4500 paid · 2 ben e1 A2 4500 paid · 3 ana e2 B1 2500 paid
+#   payments: charges for orders 1–3; one payout (order 1, 4200) so the agent's "refunds only" trigger is testable
+#   expected lists — my_orders: ana 1,3 · ben 2 · cy (none); gate_tickets: gus 1,2 · gia 3;
+#   organiser_sales: ollie 1,2 · oren 3; open_seats: 3,4,6,7,8,9
+
+actions:
+  - name: buy
+    uri: orders/buy
+    caller: fan
+    runs_with: box_app
+    feature: orders
+    steps:
+      - who — fan_id from input["X-User-Id"], never the body
+      - claim the seat — UPDATE seats SET state 'sold' WHERE event_id and seat_no match AND state = 'open', RETURNING id
+      - price — SELECT price_cents FROM events for the event
+      - check — no claimed seat → error "seat is not open any more" (424, everything rolls back); amount := the event's price, never the body's
+      - create the order — INSERT orders (event_id, seat_id, fan_id, 'paid', amount)
+      - record the charge — INSERT payments (order_id, 'charge', amount)
+    race: {callers: 2, rounds: 10, negative_control: true}   # two fans, one seat, exactly one winner; control: the check-then-write variant with the unique index off shows the double win
+    guards:
+      - seats UNIQUE (event_id, seat_no) — a seat exists once
+      - orders UNIQUE (seat_id) — a seat is sold once, whoever writes
+      - orders (seat_id, event_id) composite FK → seats (id, event_id) — an order's event must be its seat's event
+      - CHECKs — seats.state in (open, sold); orders.status in (paid, scanned, refunded); amounts > 0
+  - name: record-scan
+    uri: scans/record
+    caller: gate
+    runs_with: box_app
+    feature: scans
+    steps:
+      - who — staff_id from input["X-User-Id"]
+      - assignment — SELECT 1 FROM staff_events WHERE staff_id = caller AND event_id = the input's event
+      - claim the ticket — UPDATE orders SET status 'scanned' WHERE id, event_id match AND status = 'paid', RETURNING id
+      - check — not staffed → error "you do not staff this event"; not claimed → error "ticket is not valid to scan" (wrong event, unpaid, already scanned or refunded)
+      - record it — INSERT scans (order_id, event_id, staff_id)
+    race: {callers: 2, rounds: 0, negative_control: false}   # guarded by the same claim-first + unique shape as buy; raced implicitly by the unique index (scans UNIQUE order_id)
+    guards:
+      - scans UNIQUE (order_id) — one scan per ticket
+  - name: refund
+    uri: orders/refund
+    caller: admin            # no human door: permission names only admin (the builder); the agent reaches it over MCP
+    runs_with: agent_refund
+    feature: orders
+    project: care            # lives in the agent's project
+    steps:
+      - claim the order — UPDATE orders SET status 'refunded' WHERE id = ?:order_id AND status = 'paid' AND amount within 1..LEAST(order, 2000), RETURNING id
+      - check — nothing claimed → error "refund refused: the order must be paid, and the amount at most the order and 2000 cents"
+      - record it — INSERT payments (order_id, 'refund', amount)
+    race: {callers: 2, rounds: 10, negative_control: true}   # two callers refund one order; control: guards off, the check-then-write variant pays twice
+    guards:
+      - payments UNIQUE (order_id) WHERE kind = 'refund' — one refund per ticket, whoever writes
+      - triggers on the agent_refund login (see agent)
+
+agent:
+  job: refunds up to 2000 cents, one refund per ticket, nothing else
+  role: care-agent
+  user_id: mcp:care-agent
+  views: [agent_events, agent_orders, agent_payments]        # read-only, granted to agent_care
+  action: refund
+  triggers:                                                   # keyed on session_user = 'agent_refund', search_path pinned, tables schema-qualified
+    - orders — the refund login may only change a paid order to refunded
+    - payments — only kind refund; above 2000 cents needs a person; the order must be claimed (refunded) first; never more than the order
+  unique:
+    - payments UNIQUE (order_id) WHERE kind = 'refund'
+
+builder:
+  role: builder
+  user_id: mcp:tix-builder
+  tokens: [builder_box_token, builder_care_token]   # one per project, crud/mcp, 7 days; deleted at go-live
+
+pause_after_plan: true

@@ -1,0 +1,41 @@
+---
+name: minimal-verify
+description: Chain step 8 and the per-upgrade regression - re-run every check that creates nothing and write VERIFICATION.md (claim, command, result, PASS or FAIL, plus a Cannot / not as expected section). The chain is done only when this passes on the live stack.
+---
+
+# minimal-verify — the verify step
+
+Read the whole plan and every step script. Two jobs: the re-run, and the record.
+
+## 1. The re-run (`scripts/08-verify.sh`)
+Re-run every check that **creates nothing**, against the live stack, each as one `ok`/`FAIL` line:
+- serve: the seeded reads, 406 without paging, formats, token read, token-write 401;
+- govern: every audience's visible id lists (as they stand NOW — the logic/agent steps changed rows: compute
+  the expected lists from `sqlq`, not from the seed), cross-door 403s, the hidden-table locked-403s, the
+  spoofed-header-vs-token
+  pair, the two refused rules (400s);
+- logic: the wrong-role 403, a bad-input 424 (it writes nothing, so it is re-runnable), the app login's
+  `permission denied` pair;
+- agent: agent_read/agent_act straight-to-Postgres refusals; the agent token's view reads and raw-table
+  refusal (a fresh session is fine - it only records);
+- go-live: the governance sweep, rls presence, hidden, token sweep, and that the builder's tokens stay dead.
+What it must NOT do: register definitions, create orgs/projects/tokens (the agent session is the one
+exception), run races, or write rows. The creating checks are evidenced by their committed outputs
+(`docs/race*.out.txt`, the transcript) — point at them, don't repeat them.
+
+## 2. The record (`VERIFICATION.md`)
+One table row per claim across ALL steps: **Claim | Command | Result | PASS/FAIL**. Write it from what
+actually ran (the transcript), not from intentions. Then two sections:
+- **Cannot / not as expected** — everything Minimal refused or did differently than a reader would expect,
+  with the real answer (the 400 on relation rules and X-Org-Id, the MCP refusals, the agent's powers, every
+  REST fallback with its reason — mirror `docs/mcp-coverage.md`).
+- **How to re-run** — the three commands (stack up, `scripts/run-all.sh` from reset, `scripts/08-verify.sh`).
+Secrets stay masked everywhere.
+
+## Per-upgrade regression
+On a new Minimal version: fresh stack, `scripts/99-reset.sh --yes`, `scripts/run-all.sh`,
+`scripts/08-verify.sh`. Every row of VERIFICATION.md that changes behaviour is a finding.
+
+## Output
+`scripts/08-verify.sh` (ran clean), `VERIFICATION.md`. The chain's "done": this skill's run ends
+`all checks passed` on the live stack.

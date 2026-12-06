@@ -1,0 +1,56 @@
+round 1, seat R442304747-1 (id 10), 2 fans
+   ana   sent +0.14 ms  answered +6 ms  424  seat is not open any more
+   ben   sent +0.00 ms  answered +3 ms  201  order 6
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 2, seat R442304747-2 (id 11), 2 fans
+   ana   sent +0.36 ms  answered +6 ms  201  order 7
+   ben   sent +0.00 ms  answered +7 ms  424  seat is not open any more
+   -> ok: winners ['ana'], seat sold, orders for the seat 1 (fan ana), charges 1
+round 3, seat R442304747-3 (id 12), 2 fans
+   ana   sent +0.00 ms  answered +11 ms  201  order 8
+   ben   sent +0.26 ms  answered +12 ms  424  seat is not open any more
+   -> ok: winners ['ana'], seat sold, orders for the seat 1 (fan ana), charges 1
+round 4, seat R442304747-4 (id 13), 2 fans
+   ana   sent +0.27 ms  answered +4 ms  424  seat is not open any more
+   ben   sent +0.00 ms  answered +3 ms  201  order 9
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 5, seat R442304747-5 (id 14), 2 fans
+   ana   sent +0.00 ms  answered +3 ms  424  seat is not open any more
+   ben   sent +0.15 ms  answered +3 ms  201  order 10
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 6, seat R442304747-6 (id 15), 2 fans
+   ana   sent +0.16 ms  answered +4 ms  201  order 11
+   ben   sent +0.00 ms  answered +4 ms  424  seat is not open any more
+   -> ok: winners ['ana'], seat sold, orders for the seat 1 (fan ana), charges 1
+round 7, seat R442304747-7 (id 16), 2 fans
+   ana   sent +0.00 ms  answered +3 ms  424  seat is not open any more
+   ben   sent +0.17 ms  answered +3 ms  201  order 12
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 8, seat R442304747-8 (id 17), 2 fans
+   ana   sent +0.00 ms  answered +3 ms  424  seat is not open any more
+   ben   sent +0.15 ms  answered +3 ms  201  order 13
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 9, seat R442304747-9 (id 18), 2 fans
+   ana   sent +0.09 ms  answered +3 ms  424  seat is not open any more
+   ben   sent +0.00 ms  answered +3 ms  201  order 14
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 10, seat R442304747-10 (id 19), 2 fans
+   ana   sent +0.16 ms  answered +4 ms  424  seat is not open any more
+   ben   sent +0.00 ms  answered +3 ms  201  order 15
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 11, seat R442304747-11 (id 20), 3 fans
+   ana   sent +0.00 ms  answered +6 ms  424  seat is not open any more
+   ben   sent +0.16 ms  answered +3 ms  201  order 16
+   cy    sent +0.09 ms  answered +3 ms  424  seat is not open any more
+   -> ok: winners ['ben'], seat sold, orders for the seat 1 (fan ben), charges 1
+round 12, seat R442304747-12 (id 21), 3 fans
+   ana   sent +0.15 ms  answered +3 ms  424  seat is not open any more
+   ben   sent +0.08 ms  answered +3 ms  424  seat is not open any more
+   cy    sent +0.00 ms  answered +2 ms  201  order 17
+   -> ok: winners ['cy'], seat sold, orders for the seat 1 (fan cy), charges 1
+round 13, seat R442304747-13 (id 22), 3 fans
+   ana   sent +0.18 ms  answered +3 ms  201  order 18
+   ben   sent +0.21 ms  answered +4 ms  424  seat is not open any more
+   cy    sent +0.00 ms  answered +4 ms  424  seat is not open any more
+   -> ok: winners ['ana'], seat sold, orders for the seat 1 (fan ana), charges 1
+13 of 13 rounds had exactly one winner (10 rounds of two fans, 3 of three)

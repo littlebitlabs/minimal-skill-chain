@@ -1,0 +1,81 @@
+round 1, copy 32, 2 members
+   mia  sent +0.09 ms  answered +3 ms  201  loan 32
+   max  sent +0.00 ms  answered +4 ms  201  loan 33
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member mia,max)
+round 2, copy 33, 2 members
+   mia  sent +0.00 ms  answered +3 ms  201  loan 35
+   max  sent +0.09 ms  answered +2 ms  201  loan 34
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 3, copy 34, 2 members
+   mia  sent +0.07 ms  answered +3 ms  201  loan 37
+   max  sent +0.00 ms  answered +2 ms  201  loan 36
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 4, copy 35, 2 members
+   mia  sent +0.10 ms  answered +3 ms  201  loan 38
+   max  sent +0.00 ms  answered +3 ms  201  loan 39
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member mia,max)
+round 5, copy 36, 2 members
+   mia  sent +0.00 ms  answered +3 ms  201  loan 41
+   max  sent +0.12 ms  answered +2 ms  201  loan 40
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 6, copy 37, 2 members
+   mia  sent +0.10 ms  answered +3 ms  201  loan 43
+   max  sent +0.00 ms  answered +2 ms  201  loan 42
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 7, copy 38, 2 members
+   mia  sent +0.08 ms  answered +3 ms  201  loan 45
+   max  sent +0.00 ms  answered +2 ms  201  loan 44
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 8, copy 39, 2 members
+   mia  sent +0.07 ms  answered +2 ms  201  loan 46
+   max  sent +0.00 ms  answered +3 ms  201  loan 47
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member mia,max)
+round 9, copy 40, 2 members
+   mia  sent +0.00 ms  answered +3 ms  201  loan 49
+   max  sent +0.08 ms  answered +2 ms  201  loan 48
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 10, copy 41, 2 members
+   mia  sent +0.10 ms  answered +3 ms  201  loan 51
+   max  sent +0.00 ms  answered +2 ms  201  loan 50
+   -> not ok: winners ['mia', 'max'], copy out, loans for the copy 2 (member max,mia)
+round 1, loan 61, two callers record a reminder
+   rea  sent +0.11 ms  answered +3 ms  201  reminder 27
+   ria  sent +0.00 ms  answered +3 ms  201  reminder 26
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 2, loan 62, two callers record a reminder
+   rea  sent +0.09 ms  answered +2 ms  201  reminder 28
+   ria  sent +0.00 ms  answered +2 ms  201  reminder 29
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 3, loan 63, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 31
+   ria  sent +0.08 ms  answered +2 ms  201  reminder 30
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 4, loan 64, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 32
+   ria  sent +0.14 ms  answered +2 ms  201  reminder 33
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 5, loan 65, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 35
+   ria  sent +0.08 ms  answered +2 ms  201  reminder 34
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 6, loan 66, two callers record a reminder
+   rea  sent +0.10 ms  answered +2 ms  201  reminder 36
+   ria  sent +0.00 ms  answered +2 ms  201  reminder 37
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 7, loan 67, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 38
+   ria  sent +0.08 ms  answered +2 ms  201  reminder 39
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 8, loan 68, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 41
+   ria  sent +0.08 ms  answered +2 ms  201  reminder 40
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 9, loan 69, two callers record a reminder
+   rea  sent +0.00 ms  answered +2 ms  201  reminder 42
+   ria  sent +0.07 ms  answered +2 ms  201  reminder 43
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+round 10, loan 70, two callers record a reminder
+   rea  sent +0.08 ms  answered +3 ms  201  reminder 44
+   ria  sent +0.00 ms  answered +3 ms  201  reminder 45
+   -> not ok: winners ['rea', 'ria'], reminders for the loan 2
+0 of 10 rounds had exactly one winner (two callers reminding one loan)

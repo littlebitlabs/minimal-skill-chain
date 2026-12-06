@@ -1,0 +1,121 @@
+# backend-plan.yaml — library lending on Minimal (run 2: latest Core, 0.69.2)
+#
+# limits check (shared/reference.md §8):
+# 1. one rule = one column of one indexed object: my_loans.member_id, branch_loans.librarian_id,
+#    agent views carry no rule (whole-set reads, bounded by the login + role instead)         ok
+# 2. only X-User-Id carries identity; no rule on X-Org-Id or invented headers                 ok
+# 3. the branch scope crosses a relation (librarian -> branch -> copy -> loan), so it lives
+#    in a VIEW joining the librarians membership table; the rule binds its librarian_id       ok
+# 4. no rule follows a relation or a literal: available_copies filters by literal in the
+#    view's WHERE and carries no rule                                                         ok
+# 5. views are indexed one by one; the project-level index is never used                      ok
+# 6. both projects are created while the database is EMPTY; no PUT /project afterwards        ok
+# 7. org abbreviation "lib" = 3 chars (max 5)                                                 ok
+# 8. no numeric user_id in definitions (all ids are strings; quoted anyway)                   ok
+# 9. the agent gets its OWN project + narrow logins; caps are triggers keyed on session_user
+#    with a pinned search_path + a unique index; its definition's permission = [builder]      ok
+# 10. logins are ALTERed, never dropped+recreated; audit reads filter by .state/run_started   ok
+# 11. no cross-tenant FK risk here (single org); copy->branch FK keeps loans in one branch    ok
+# 12. builder reaches Core from inside the stack via docker compose exec curl                 ok
+
+concept: >-
+  A library-lending backend. Members borrow copies and no copy is lent twice at
+  once. Librarians see only their own branch. Members see their own loans. An AI
+  reminder agent reads overdue loans and records one reminder per loan, and can
+  do nothing else.
+
+org:     {id: library, name: Library Lending, abbreviation: lib}
+project: {id: lending, name: Lending, abbreviation: lend, database: library}
+agent_project: {id: reminders, name: Reminders, abbreviation: rmd}
+space: dev
+stack: {compose_project: mskc-core, minimal_port: 15045, mcp_port: 15046}
+
+logins:
+  owner: lib_owner            # owns the database, runs the DDL
+  api: lib_api                # registered by the lending project; reads ONLY served objects
+  app: lib_app                # borrow/return definitions run with this
+  agent_read: lib_agent_read  # registered by the reminders project; reads the two agent views only
+  agent_act: lib_agent_act    # the remind definition runs with this; triggers + grants bound it
+
+audiences:
+  - role: member
+    users: [mia, max, mo]
+    reads:
+      - {object: my_loans, kind: view, rule: member_id, via: "loans joined to copies+books; carries member_id; rule binds it to X-User-Id"}
+      - {object: available_copies, kind: view, rule: null, via: "copies with status=available joined to books; literal WHERE, no rule"}
+      - {object: books, kind: table, rule: null, via: "the public catalog; served as-is"}
+  - role: librarian
+    users: [lena, liam]        # lena -> central, liam -> east
+    reads:
+      - {object: branch_loans, kind: view, rule: librarian_id, via: "loans -> copies (branch_id) joined to the librarians membership table; carries librarian_id; rule binds it to X-User-Id"}
+      - {object: available_copies, kind: view, rule: null, via: "same open view"}
+      - {object: books, kind: table, rule: null, via: "catalog"}
+  - role: reminder-agent
+    users: [mcp:lib-reminder]
+    reads:
+      - {object: agent_overdue_loans, kind: view, rule: null, via: "loans out past due_date; loan_id, member_id, due_date, days_overdue; bounded by lib_agent_read's grants, not a rule"}
+      - {object: agent_reminders, kind: view, rule: null, via: "what the agent has recorded; read-back"}
+
+tables: [branches, books, copies, members, librarians, loans, reminders]
+hidden: [branches, copies, members, librarians, loans, reminders]
+# served objects: books (table) + my_loans, available_copies, branch_loans (lending project)
+#                 agent_overdue_loans, agent_reminders (reminders project)
+
+actions:
+  - name: borrow
+    uri: loans/borrow
+    caller: member
+    runs_with: lib_app
+    steps:
+      - "who: member_id = input[X-User-Id] (never the body)"
+      - "claim: UPDATE copies SET status='out' WHERE id=?:copy_id AND status='available' RETURNING id, branch_id"
+      - "check: no row claimed -> error 'copy is not available' (424, all rolled back)"
+      - "write: INSERT INTO loans(copy_id, member_id, borrowed_at, due_date, status) VALUES (claimed, who, now(), now()+14d, 'out')"
+    race: {callers: 2, rounds: 10, negative_control: true}
+    guards:
+      - "copies.status CHECK ('available','out','repair')"
+      - "claim-first UPDATE: only one caller turns available->out"
+      - "partial unique index uq_open_loan_per_copy ON loans(copy_id) WHERE status='out'"
+  - name: return
+    uri: loans/return
+    caller: librarian
+    runs_with: lib_app
+    steps:
+      - "who: librarian_id = input[X-User-Id]"
+      - "claim: UPDATE loans SET status='returned', returned_at=now() WHERE id=?:loan_id AND status='out' AND copy belongs to the caller's branch (join librarians membership) RETURNING copy_id"
+      - "check: no row -> error 'loan is not open, or not your branch' (424)"
+      - "write: UPDATE copies SET status='available' WHERE id=step_claimed.copy_id"
+    race: null
+    guards:
+      - "claim-first UPDATE on status='out': a loan is returned once"
+      - "branch check inside the claim's WHERE, from the membership table, never the body"
+  - name: remind
+    uri: reminders/record
+    caller: reminder-agent        # over MCP only; permission lists only the builder (no human door)
+    runs_with: lib_agent_act
+    steps:
+      - "who: agent id = input[X-User-Id]"
+      - "claim: INSERT INTO reminders(loan_id, recorded_by, recorded_at) SELECT l.id, who, now() FROM loans l WHERE l.id=?:loan_id AND l.status='out' AND l.due_date < now() ON CONFLICT (loan_id) DO NOTHING RETURNING id"
+      - "check: no row -> error 'loan is not overdue, or already reminded' (424)"
+    race: {callers: 2, rounds: 10, negative_control: true}
+    guards:
+      - "unique index uq_reminder_per_loan ON reminders(loan_id)"
+      - "trigger trg_reminder_overdue_only: for session_user=lib_agent_act, refuse a reminder whose loan is not out+overdue (pinned search_path, schema-qualified)"
+      - "lib_agent_act holds INSERT on reminders + SELECT on loans only: no UPDATE, no DELETE, nothing else"
+
+agent:
+  job: read overdue loans; record exactly one reminder per loan; nothing else
+  role: reminder-agent
+  user_id: mcp:lib-reminder
+  views: [agent_overdue_loans, agent_reminders]
+  action: remind
+  triggers:
+    - "trg_reminder_overdue_only (BEFORE INSERT ON reminders): when session_user=lib_agent_act, refuse unless the loan is status='out' AND due_date<now()"
+  unique:
+    - "uq_reminder_per_loan ON reminders(loan_id): one reminder per loan, ever"
+
+builder:
+  role: builder
+  tokens: [lend-builder, rmd-builder]   # one MCP token per project; deleted at go-live
+
+pause_after_plan: true

@@ -1,0 +1,10 @@
+# Secrets and live state: ids, passwords and tokens the chain creates. Never committed.
+.state/
+.env.local
+
+# The live stack: minimal-setup is cloned here (its setup writes .env, config/ and license/).
+minimal-setup/
+minimal-pitstop/
+
+# OS noise
+.DS_Store

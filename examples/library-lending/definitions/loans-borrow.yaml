@@ -1,0 +1,70 @@
+# Chain step "logic" - borrow a copy, all or nothing. One call, four steps, one transaction:
+#   claim the copy only if it is still available, then write the loan with a computed due date.
+# If any step fails, everything the earlier steps wrote is rolled back. The member is the caller
+# (input["X-User-Id"]), and the due date is computed: the body can claim neither.
+# Two members borrowing the same copy at the same instant: the second claim waits for the first to commit,
+# finds the copy no longer available, matches no row, and the check step stops the call. Exactly one wins
+# (scripts/race.py borrow). The database holds the same line on its own: loans has a unique index per copy
+# while a loan is open (uq_open_loan_per_copy).
+# coalesce stays false: it would collapse identical concurrent calls into one.
+# Registered by scripts/05-logic.sh, which fills in __LIB_APP_PASSWORD__ (it is never stored in this file).
+
+identifiers:
+  org_id: library
+  project_id: lending
+  feature_id: loans
+  space_id: dev
+  user_id: mcp:lib-builder
+
+permission:
+  - member
+
+http:
+  uri: loans/borrow
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { member_id = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE copies SET status = 'out'
+      WHERE id = ?:copy_id AND status = 'available'
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("copy is not available") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO loans (copy_id, member_id, due_date, status)
+      VALUES (?:copy_id, ?:member_id, now() + interval '14 days', 'out')
+      RETURNING id AS loan_id, copy_id, member_id, due_date::date AS due
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: lib_app
+  password: __LIB_APP_PASSWORD__
+  name: library
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

@@ -1,0 +1,77 @@
+# Chain step "logic" - buy a seat, all or nothing. One call, five steps, one transaction:
+#   claim the seat only if it is still open, read the event's price, then write the order and its charge.
+# If any step fails, everything the earlier steps wrote is rolled back. The fan is the caller
+# (input["X-User-Id"]), and the amount is the event's price: the body can claim neither.
+# Two fans buying the same seat at the same instant: the second claim waits for the first to commit, finds
+# the seat no longer open, matches no row, and the check step stops the call. Exactly one wins
+# (scripts/race.py buy). The database holds the same line on its own: orders has a unique index per seat.
+# coalesce stays false: it would collapse identical concurrent calls into one.
+# Registered by scripts/05-logic.sh, which fills in __BOX_APP_PASSWORD__ (it is never stored in this file).
+
+identifiers:
+  org_id: tix
+  project_id: box
+  feature_id: orders
+  space_id: dev
+  user_id: mcp:tix-builder
+
+permission:
+  - fan
+
+http:
+  uri: orders/buy
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { fan_id = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE seats SET state = 'sold'
+      WHERE event_id = ?:event_id AND seat_no = ?:seat_no AND state = 'open'
+      RETURNING id
+    omit: true
+  - sql: >-
+      SELECT price_cents FROM events WHERE id = ?:event_id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("seat is not open any more") end
+        return { seat_id = step_1[1].id, amount_cents = step_2[1].price_cents }
+      end
+    omit: true
+  - sql: >-
+      WITH o AS (
+        INSERT INTO orders (event_id, seat_id, fan_id, status, amount_cents)
+        VALUES (?:event_id, ?:seat_id, ?:fan_id, 'paid', ?:amount_cents)
+        RETURNING id, amount_cents
+      )
+      INSERT INTO payments (order_id, kind, amount_cents)
+      SELECT id, 'charge', amount_cents FROM o
+      RETURNING order_id, amount_cents AS charged_cents
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: box_app
+  password: __BOX_APP_PASSWORD__
+  name: tickets
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

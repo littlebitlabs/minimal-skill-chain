@@ -1,0 +1,66 @@
+# The negative control (an experiment, not a chapter): the reminder WITHOUT the claim. It checks for an
+# existing reminder in one step and inserts in the next - the shape that LOOKS right and is not. With the
+# database's guards off (scripts/race-unguarded.sh drops uq_reminder_per_loan and disables the trigger for
+# the run), two callers at the same instant both find no reminder and both write one: the member is
+# reminded twice. This exists to prove the race harness in scripts/race.py CAN fail.
+# Registered and deleted by scripts/race-unguarded.sh; never part of the live system.
+
+identifiers:
+  org_id: library
+  project_id: reminders
+  feature_id: reminders
+  space_id: dev
+  user_id: mcp:lib-builder
+
+permission:
+  - builder
+
+http:
+  uri: reminders/record-unguarded
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { recorded_by = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      SELECT l.id FROM loans l
+      WHERE l.id = ?:loan_id AND l.status = 'out' AND l.due_date < now()
+        AND NOT EXISTS (SELECT 1 FROM reminders r WHERE r.loan_id = l.id)
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("reminder refused: the loan must be open, past due, and not yet reminded") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO reminders (loan_id, recorded_by)
+      VALUES (?:loan_id, ?:recorded_by)
+      RETURNING id AS reminder_id, loan_id, recorded_by
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: lib_agent_act
+  password: __LIB_AGENT_ACT_PASSWORD__
+  name: library
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

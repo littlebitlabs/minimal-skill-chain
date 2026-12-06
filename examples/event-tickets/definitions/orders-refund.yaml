@@ -1,0 +1,84 @@
+# Chain step "agent" - refund a ticket, up to a cap. The cap is in the SQL, so it holds for every caller:
+# the AI care agent over MCP (mcp.mcp_roles, through call_api). It has no human door: permission names only
+# admin (the builder, and the race in scripts/race.py, which calls it with raw headers); a refund path for
+# staff belongs in a project the agent cannot write. A refund needs a paid order and an amount from 1 cent
+# up to the order and never above 2000 cents. The first step is the claim: ONE statement marks the order
+# refunded only if it is still paid and the amount is within the cap, so two refunds of the same order at
+# the same instant cannot both pass (scripts/race.py refund). If the claim matches nothing, the check step
+# stops the call and nothing is written. An order is refunded once; the database says so too (db/guards.sql).
+# It lives in the AI care agent's own project (care) and runs with the login agent_refund, whose limits the
+# DATABASE keeps whatever this file says (db/agent.sql): an agent can rewrite a definition in its own
+# project, so the cap cannot rest on YAML alone.
+#
+# On the trusted side a role header is spoofable: `permission: admin` only gates WHO may invoke this on the
+# DIRECT channel, and a raw `X-User-Roles: admin` is whatever the caller writes (the same forgeable-header
+# fact the govern chapter shows). So the admin permission is NOT what bounds the money here - the agent_refund
+# database login is: the cap (<=2000), paid-order and one-refund-per-order rules live in its triggers and
+# unique index, and hold against a spoofed-admin caller exactly as they hold against the agent (VERIFICATION
+# A5/A6). Changing `permission` to another role would not help - every role header is equally forgeable. The
+# production control for the direct channel is the gateway (Pitstop) that STRIPS and SETS the X-User-* headers
+# from a signed token; this chain has no identity step, so it is run Core-direct and the database login is the
+# line that holds. Never expose a money-moving definition on a Minimal reachable by untrusted callers without
+# that gateway (or a token-bound identity) in front.
+# Registered by scripts/06-agents.sh, which fills in __AGENT_REFUND_PASSWORD__ (never stored in this file).
+
+identifiers:
+  org_id: tix
+  project_id: care
+  feature_id: orders
+  space_id: dev
+  user_id: mcp:tix-builder
+
+permission:
+  - admin
+
+mcp:
+  enabled: true
+  mcp_roles:
+    - care-agent
+  requires_approval: false
+
+http:
+  uri: orders/refund
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - sql: >-
+      UPDATE orders SET status = 'refunded'
+      WHERE id = ?:order_id AND status = 'paid'
+        AND ?:amount_cents BETWEEN 1 AND LEAST(amount_cents, 2000)
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_0 == 0 then error("refund refused: the order must be paid, and the amount at most the order and 2000 cents") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO payments (order_id, kind, amount_cents)
+      VALUES (?:order_id, 'refund', ?:amount_cents)
+      RETURNING id AS payment_id, order_id, amount_cents
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: agent_refund
+  password: __AGENT_REFUND_PASSWORD__
+  name: tickets
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

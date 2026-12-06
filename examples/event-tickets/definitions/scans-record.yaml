@@ -1,0 +1,70 @@
+# Chain step "logic" - record a gate scan. The claim comes first (a paid ticket of this event becomes
+# scanned), then the assignment is read, and the check stops the call if the caller does not staff the
+# event - WHICH ROLLS THE CLAIM BACK: the order is paid again, nothing happened. One scan per ticket is the
+# database's line too (scans has a unique index per order).
+# Registered by scripts/05-logic.sh, which fills in __BOX_APP_PASSWORD__ (it is never stored in this file).
+
+identifiers:
+  org_id: tix
+  project_id: box
+  feature_id: scans
+  space_id: dev
+  user_id: mcp:tix-builder
+
+permission:
+  - gate
+
+http:
+  uri: scans/record
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { staff_id = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE orders SET status = 'scanned'
+      WHERE id = ?:order_id AND event_id = ?:event_id AND status = 'paid'
+      RETURNING id
+    omit: true
+  - sql: >-
+      SELECT 1 AS assigned FROM staff_events
+      WHERE staff_id = ?:staff_id AND event_id = ?:event_id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_2 == 0 then error("you do not staff this event") end
+        if #step_1 == 0 then error("ticket is not valid to scan: it must be a paid ticket of this event") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO scans (order_id, event_id, staff_id)
+      VALUES (?:order_id, ?:event_id, ?:staff_id)
+      RETURNING id AS scan_id, order_id, staff_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: box_app
+  password: __BOX_APP_PASSWORD__
+  name: tickets
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

@@ -1,0 +1,65 @@
+# The experiment's definition, not the agent's: refunding the way that LOOKS right and is not. It reads the
+# order's status in one step, checks it in the next, and only then writes - so two calls at the same instant
+# both see "paid" and both pass. scripts/race-unguarded.sh registers it in the care project, switches the
+# database's own guards off for the run (the unique index on refunds per order, and the two triggers of the
+# refund login), races it, shows the double win, and puts everything back. With the guards on, even this
+# version cannot refund twice.
+# Registered by scripts/race-unguarded.sh, which fills in __AGENT_REFUND_PASSWORD__ (never stored here).
+
+identifiers:
+  org_id: tix
+  project_id: care
+  feature_id: orders
+  space_id: dev
+  user_id: mcp:tix-builder
+
+permission:
+  - admin
+
+http:
+  uri: orders/refund-unguarded
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - sql: >-
+      SELECT id, status, amount_cents FROM orders WHERE id = ?:order_id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_0 == 0 or step_0[1].status ~= "paid" then error("refund refused: the order must be paid") end
+        if input["amount_cents"] < 1 or input["amount_cents"] > 2000 or input["amount_cents"] > step_0[1].amount_cents then
+          error("refund refused: the amount must be at most the order and 2000 cents")
+        end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      UPDATE orders SET status = 'refunded' WHERE id = ?:order_id
+    omit: true
+  - sql: >-
+      INSERT INTO payments (order_id, kind, amount_cents)
+      VALUES (?:order_id, 'refund', ?:amount_cents)
+      RETURNING id AS payment_id, order_id, amount_cents
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: agent_refund
+  password: __AGENT_REFUND_PASSWORD__
+  name: tickets
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

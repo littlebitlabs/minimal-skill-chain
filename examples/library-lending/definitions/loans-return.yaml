@@ -1,0 +1,72 @@
+# Chain step "logic" - record a return. The claim comes first (an open loan becomes returned), then the
+# branch assignment is read, and the check stops the call if the copy is not of the caller's branch -
+# WHICH ROLLS THE CLAIM BACK: the loan is open again, nothing happened. The branch is found through the
+# librarians membership table and the caller's identity, never the body.
+# Registered by scripts/05-logic.sh, which fills in __LIB_APP_PASSWORD__ (it is never stored in this file).
+
+identifiers:
+  org_id: library
+  project_id: lending
+  feature_id: loans
+  space_id: dev
+  user_id: mcp:lib-builder
+
+permission:
+  - librarian
+
+http:
+  uri: loans/return
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { librarian_id = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE loans SET status = 'returned', returned_at = now()
+      WHERE id = ?:loan_id AND status = 'out'
+      RETURNING copy_id
+    omit: true
+  - sql: >-
+      SELECT 1 AS assigned FROM librarians lb
+      JOIN copies c ON c.branch_id = lb.branch_id
+      JOIN loans l  ON l.copy_id = c.id
+      WHERE lb.id = ?:librarian_id AND l.id = ?:loan_id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_2 == 0 then error("this loan is not in your branch") end
+        if #step_1 == 0 then error("loan is not open") end
+        return { copy_id = step_1[1].copy_id }
+      end
+    omit: true
+  - sql: >-
+      UPDATE copies SET status = 'available'
+      WHERE id = ?:copy_id
+      RETURNING id AS copy_id, ?:loan_id AS loan_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: lib_app
+  password: __LIB_APP_PASSWORD__
+  name: library
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

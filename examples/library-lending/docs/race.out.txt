@@ -1,0 +1,56 @@
+round 1, copy 6, 2 members
+   mia  sent +0.00 ms  answered +2 ms  201  loan 6
+   max  sent +0.08 ms  answered +5 ms  424  copy is not available
+   -> ok: winners ['mia'], copy out, loans for the copy 1 (member mia)
+round 2, copy 7, 2 members
+   mia  sent +0.00 ms  answered +2 ms  424  copy is not available
+   max  sent +0.08 ms  answered +2 ms  201  loan 7
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+round 3, copy 8, 2 members
+   mia  sent +0.00 ms  answered +3 ms  424  copy is not available
+   max  sent +0.08 ms  answered +3 ms  201  loan 8
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+round 4, copy 9, 2 members
+   mia  sent +0.00 ms  answered +2 ms  201  loan 9
+   max  sent +0.08 ms  answered +2 ms  424  copy is not available
+   -> ok: winners ['mia'], copy out, loans for the copy 1 (member mia)
+round 5, copy 10, 2 members
+   mia  sent +0.00 ms  answered +2 ms  424  copy is not available
+   max  sent +0.10 ms  answered +2 ms  201  loan 10
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+round 6, copy 11, 2 members
+   mia  sent +0.10 ms  answered +3 ms  424  copy is not available
+   max  sent +0.00 ms  answered +3 ms  201  loan 11
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+round 7, copy 12, 2 members
+   mia  sent +0.08 ms  answered +2 ms  201  loan 12
+   max  sent +0.00 ms  answered +2 ms  424  copy is not available
+   -> ok: winners ['mia'], copy out, loans for the copy 1 (member mia)
+round 8, copy 13, 2 members
+   mia  sent +0.00 ms  answered +2 ms  424  copy is not available
+   max  sent +0.08 ms  answered +2 ms  201  loan 13
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+round 9, copy 14, 2 members
+   mia  sent +0.00 ms  answered +2 ms  201  loan 14
+   max  sent +0.09 ms  answered +3 ms  424  copy is not available
+   -> ok: winners ['mia'], copy out, loans for the copy 1 (member mia)
+round 10, copy 15, 2 members
+   mia  sent +0.00 ms  answered +2 ms  201  loan 15
+   max  sent +0.09 ms  answered +2 ms  424  copy is not available
+   -> ok: winners ['mia'], copy out, loans for the copy 1 (member mia)
+round 11, copy 16, 3 members
+   mia  sent +0.10 ms  answered +3 ms  424  copy is not available
+   max  sent +0.17 ms  answered +2 ms  201  loan 16
+   mo   sent +0.00 ms  answered +4 ms  424  copy is not available
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+round 12, copy 17, 3 members
+   mia  sent +0.11 ms  answered +3 ms  424  copy is not available
+   max  sent +0.18 ms  answered +2 ms  424  copy is not available
+   mo   sent +0.00 ms  answered +2 ms  201  loan 17
+   -> ok: winners ['mo'], copy out, loans for the copy 1 (member mo)
+round 13, copy 18, 3 members
+   mia  sent +0.18 ms  answered +3 ms  424  copy is not available
+   max  sent +0.10 ms  answered +3 ms  201  loan 18
+   mo   sent +0.00 ms  answered +3 ms  424  copy is not available
+   -> ok: winners ['max'], copy out, loans for the copy 1 (member max)
+13 of 13 rounds had exactly one winner (10 rounds of two members, 3 of three)

@@ -1,0 +1,83 @@
+# Chain step "agent" - record one reminder for an overdue loan. The claim IS the write: ONE statement
+# inserts the reminder only if the loan is open and past due and no reminder exists yet (ON CONFLICT on the
+# unique index uq_reminder_per_loan DOES NOTHING), so two reminders for the same loan at the same instant
+# cannot both pass (scripts/race.py remind). If the claim matches nothing, the check step stops the call and
+# nothing is written. The recorder is the caller (input["X-User-Id"]), never the body.
+# It lives in the AI reminder agent's own project (reminders) and runs with the login lib_agent_act, whose
+# limits the DATABASE keeps whatever this file says (db/agent.sql): an agent can rewrite a definition in its
+# own project, so the overdue rule cannot rest on YAML alone.
+#
+# It has no human door: permission names only the builder role (the chain itself, and the race in
+# scripts/race.py, which calls it with raw headers). On the trusted side a role header is spoofable - the
+# same forgeable-header fact the govern chapter shows - so the permission is NOT what bounds the agent; the
+# lib_agent_act login's trigger and the unique index are. This chain runs Core-direct with no identity step;
+# in production the direct channel sits behind a gateway (Pitstop) that strips and sets the X-User-* headers
+# from a signed token.
+# Registered by scripts/06-agents.sh, which fills in __LIB_AGENT_ACT_PASSWORD__ (never stored in this file).
+
+identifiers:
+  org_id: library
+  project_id: reminders
+  feature_id: reminders
+  space_id: dev
+  user_id: mcp:lib-builder
+
+permission:
+  - builder
+
+mcp:
+  enabled: true
+  mcp_roles:
+    - reminder-agent
+  requires_approval: false
+
+http:
+  uri: reminders/record
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { recorded_by = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO reminders (loan_id, recorded_by)
+      SELECT l.id, ?:recorded_by FROM loans l
+      WHERE l.id = ?:loan_id AND l.status = 'out' AND l.due_date < now()
+      ON CONFLICT (loan_id) DO NOTHING
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("reminder refused: the loan must be open, past due, and not yet reminded") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT id AS reminder_id, loan_id, recorded_by, recorded_at
+      FROM reminders WHERE loan_id = ?:loan_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: lib_agent_act
+  password: __LIB_AGENT_ACT_PASSWORD__
+  name: library
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 5
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"
