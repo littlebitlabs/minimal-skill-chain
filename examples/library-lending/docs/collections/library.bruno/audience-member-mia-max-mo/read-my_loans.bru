@@ -1,0 +1,24 @@
+meta {
+  name: read my_loans
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/my_loans?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: library
+  X-Project-Id: lending
+  X-Space-Id: dev
+  X-User-Id: mia
+  X-User-Roles: member
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: member_id — loans joined to copies+books; carries member_id; rule binds it to X-User-Id
+}

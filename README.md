@@ -53,9 +53,10 @@ native format (Cursor, Copilot, Codex, Windsurf, Cline, Aider, and more).
    statement (or run each skill in order, starting with **minimal-plan**).
 4. The plan skill writes `backend-plan.yaml` and stops. **Nothing is created until you read the plan and say
    go.** The chain then builds and checks every step on the live stack, stopping on the first FAIL, and hands
-   you `VERIFICATION.md`, a command record, an MCP-coverage table, and `docs/collections/` — a Postman
-   collection (Bruno/Insomnia import it too), its environment, and an OpenAPI spec of the built surface,
-   credential-free (the token variables stay empty by design, the same rule as Pitstop's downloads).
+   you `VERIFICATION.md`, a command record, an MCP-coverage table, and `docs/collections/` — the built
+   surface in the format of your API tool (Postman, Bruno, Insomnia or OpenAPI, with an environment for
+   the first three), credential-free (token variables stay empty by design, the same rule as Pitstop's
+   downloads).
 
 The builder works **MCP-first**: every operation with an MCP tool runs over MCP; the few that have none
 (creating the org, reading the audit trail) fall back to REST and are recorded. Ids, passwords and tokens go

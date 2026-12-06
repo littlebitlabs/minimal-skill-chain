@@ -3,13 +3,18 @@
 
 Reads one run's backend-plan.yaml and definitions/*.yaml and writes, into <run>/docs/collections/:
 
-  <org>.postman_collection.json    Postman v2.1 (Bruno and Insomnia import this format too)
-  <org>.postman_environment.json   the variables; every token EMPTY on purpose (same rule as
-                                   pitstop: nothing downloadable carries a credential — mint a
-                                   token with the collection's own "mint a token" request, or
-                                   fill it from your git-ignored .state/)
+  <org>.postman_collection.json    Postman v2.1
+  <org>.postman_environment.json   its environment
+  <org>.bruno/                     the same collection in Bruno's native format (bruno.json,
+                                   one .bru per request, environments/local.bru = its environment)
+  <org>.insomnia.json              Insomnia v4 export; its environment rides inside as a resource
   <org>.openapi.json               OpenAPI 3.0 of the same REST surface (the MCP folder has no
-                                   OpenAPI shape; it is Postman-only)
+                                   OpenAPI shape; it is in the three collections only)
+
+Pitstop parity: the four formats pitstop offers per dataset, and an environment for the first
+three. Every token variable is EMPTY on purpose (pitstop's rule: nothing downloadable carries a
+credential) — mint a token with the collection's own "mint a token" request, or fill it from
+your git-ignored .state/.
 
 usage: python3 export-collections.py [run-dir]        # run-dir defaults to .
 Needs only python3 + PyYAML. Negative-control definitions (*-unguarded.yaml) are skipped.
@@ -38,7 +43,17 @@ for f in sorted((run / "definitions").glob("*.yaml")):
     text = f.read_text()
     d = yaml.safe_load(text)
     http = d["http"]
-    params = list(dict.fromkeys(re.findall(r"\?:(\w+)", text)))
+    # a ?:name is caller input only if no EARLIER step produced it (lua return keys, RETURNING
+    # columns/aliases) — the last step's RETURNING is the answer, so order matters
+    produced, params = set(), []
+    for step in d.get("logic") or []:
+        for pname in re.findall(r"\?:(\w+)", step.get("code", "") + step.get("sql", "")):
+            if pname not in produced and pname not in params:
+                params.append(pname)
+        for ret in re.findall(r"return\s*\{(.*?)\}", step.get("code", ""), re.S):
+            produced |= set(re.findall(r"(\w+)\s*=", ret))
+        for cols in re.findall(r"RETURNING\s+([\w\s,:.]+)", step.get("sql", ""), re.I):
+            produced |= {c.strip().split()[-1] for c in cols.split(",") if c.strip()}
     defs[http["uri"]] = {
         "method": http.get("method", "post").upper(),
         "version": str(http.get("version", "1")),
@@ -223,10 +238,76 @@ openapi = {
     "paths": openapi_paths,
 }
 
+# ---- Bruno: native folder — bruno.json, one .bru per request, environments/local.bru ----------
+def bru_san(s):
+    return re.sub(r"-+", "-", re.sub(r"[^A-Za-z0-9._-]", "-", s)).strip("-")
+
+
+def bru_request(r, seq):
+    req = r["request"]
+    lines = ["meta {", f"  name: {r['name']}", "  type: http", f"  seq: {seq}", "}", ""]
+    verb = req["method"].lower()
+    lines += [f"{verb} {{", f"  url: {req['url']['raw']}",
+              f"  body: {'json' if 'body' in req else 'none'}", "  auth: none", "}", ""]
+    if req["header"]:
+        lines += ["headers {"] + [f"  {h['key']}: {h['value']}" for h in req["header"]] + ["}", ""]
+    if "body" in req:
+        body = "\n".join("  " + ln for ln in req["body"]["raw"].splitlines())
+        lines += ["body:json {", body, "}", ""]
+    if req.get("description"):
+        lines += ["docs {", "  " + req["description"], "}", ""]
+    return "\n".join(lines)
+
+
+bruno_dir = out / f"{name}.bruno"
+bruno_dir.mkdir(parents=True, exist_ok=True)
+(bruno_dir / "bruno.json").write_text(json.dumps(
+    {"version": "1", "name": collection["info"]["name"], "type": "collection"}, indent=2) + "\n")
+(bruno_dir / "environments").mkdir(exist_ok=True)
+(bruno_dir / "environments" / "local.bru").write_text(
+    "vars {\n" + "".join(f"  {v['key']}: {v['value']}\n" for v in env["values"]) + "}\n")
+n_bru = 0
+for folder in items:
+    fdir = bruno_dir / bru_san(folder["name"])
+    fdir.mkdir(exist_ok=True)
+    for seq, r in enumerate(folder["item"], 1):
+        (fdir / f"{bru_san(r['name'])}.bru").write_text(bru_request(r, seq))
+        n_bru += 1
+
+# ---- Insomnia: v4 export, environment as a resource, {{ _.var }} templating -------------------
+def insomnia_tpl(s):
+    return re.sub(r"\{\{(\w+)\}\}", r"{{ _.\1 }}", s)
+
+
+resources = [
+    {"_id": "wrk_chain", "_type": "workspace", "name": collection["info"]["name"],
+     "description": collection["info"]["description"], "scope": "collection"},
+    {"_id": "env_local", "_type": "environment", "parentId": "wrk_chain",
+     "name": env["name"], "data": {v["key"]: v["value"] for v in env["values"]}},
+]
+for fi, folder in enumerate(items):
+    resources.append({"_id": f"fld_{fi}", "_type": "request_group", "parentId": "wrk_chain",
+                      "name": folder["name"], "description": folder.get("description", "")})
+    for ri, r in enumerate(folder["item"]):
+        req = r["request"]
+        res = {"_id": f"req_{fi}_{ri}", "_type": "request", "parentId": f"fld_{fi}",
+               "name": r["name"], "method": req["method"],
+               "url": insomnia_tpl(req["url"]["raw"]),
+               "headers": [{"name": h["key"], "value": insomnia_tpl(h["value"])}
+                           for h in req["header"]],
+               "description": req.get("description", "")}
+        if "body" in req:
+            res["body"] = {"mimeType": "application/json", "text": req["body"]["raw"]}
+        resources.append(res)
+insomnia = {"_type": "export", "__export_format": 4,
+            "__export_source": "minimal-skill-chain/export-collections.py", "resources": resources}
+
 for fname, doc in [(f"{name}.postman_collection.json", collection),
                    (f"{name}.postman_environment.json", env),
+                   (f"{name}.insomnia.json", insomnia),
                    (f"{name}.openapi.json", openapi)]:
     (out / fname).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wrote {out / fname}")
+print(f"wrote {bruno_dir} ({n_bru} .bru requests + environments/local.bru)")
 print(f"{len(items)} folders, {sum(len(i.get('item', [])) for i in items)} requests, "
       f"{len(openapi_paths)} OpenAPI paths")

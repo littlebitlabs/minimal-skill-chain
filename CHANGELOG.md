@@ -5,6 +5,17 @@
 ### Changed
 ### Fixed
 
+## [0.5.0] - 2026-12-06
+### Added
+- Full pitstop parity for the hand-off collections: Bruno (native `.bruno/` folder with
+  `environments/local.bru`) and Insomnia (v4 export carrying its environment resource) join Postman and
+  OpenAPI — four formats, an environment for the first three, all credential-free.
+### Changed
+- Action request bodies now carry only true caller inputs: a `?:name` produced by an earlier step (a lua
+  `return` key or a prior `RETURNING` column/alias) is no longer emitted — the generated bodies now match
+  the transcripts' real calls field-for-field.
+### Fixed
+
 ## [0.4.0] - 2026-12-06
 ### Added
 - The hand-off collections, leveraged from minimal-pitstop's per-dataset downloads:

@@ -1,0 +1,24 @@
+meta {
+  name: read gate_tickets
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/gate_tickets?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: tix
+  X-Project-Id: box
+  X-Space-Id: dev
+  X-User-Id: gus
+  X-User-Roles: gate
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: viewer_id — orders joined to staff_events on the order's event: one row per ticket per staff member of its event; viewer_id is the staff id, the rule binds it
+}

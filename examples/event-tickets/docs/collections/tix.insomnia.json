@@ -1,0 +1,451 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "minimal-skill-chain/export-collections.py",
+  "resources": [
+    {
+      "_id": "wrk_chain",
+      "_type": "workspace",
+      "name": "Tickets \u2014 chain-built backend on Minimal",
+      "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: event tickets \u2014 fans buy seats (none sold twice), gate staff scan only their own event, organisers see their own sales, an AI agent refunds up to a cap Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_local",
+      "_type": "environment",
+      "parentId": "wrk_chain",
+      "name": "Tickets \u2014 local stack",
+      "data": {
+        "base_url": "http://127.0.0.1:14945",
+        "mcp_base": "http://127.0.0.1:14946",
+        "token": "",
+        "agent_token": ""
+      }
+    },
+    {
+      "_id": "fld_0",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "tokens",
+      "description": "A token is minted by its OWNER (the five headers say who), then replaces all five. The environment's {{token}} is empty on purpose: run the mint request and paste access_token from the answer."
+    },
+    {
+      "_id": "req_0_0",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "mint a read-only token (ana)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/system/api/v1/access/token",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "ana"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "fan"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"ana-app\",\n  \"description\": \"ana, via the collection\",\n  \"roles\": \"fan\",\n  \"key_type\": \"-r--\",\n  \"token_type\": \"user\",\n  \"expires_in_days\": 7\n}"
+      }
+    },
+    {
+      "_id": "req_0_1",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "read with the token only",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/tix/box/pg/tickets/open_seats?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.token }}"
+        }
+      ],
+      "description": ""
+    },
+    {
+      "_id": "fld_1",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "audience: fan (ana, ben, cy)",
+      "description": ""
+    },
+    {
+      "_id": "req_1_0",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "read open_seats",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/tix/box/pg/tickets/open_seats?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "ana"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "fan"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: none \u2014 seats still open, joined to events for name and price; a literal WHERE state = 'open', the same for every fan"
+    },
+    {
+      "_id": "req_1_1",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "read my_orders",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/tix/box/pg/tickets/my_orders?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "ana"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "fan"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: fan_id \u2014 orders joined to events and seats; the order carries fan_id, the rule binds it"
+    },
+    {
+      "_id": "req_1_2",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "action: buy",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/tix/box/orders/buy?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "ana"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "fan"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'buy' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: seats UNIQUE (event_id, seat_no) \u2014 a seat exists once; orders UNIQUE (seat_id) \u2014 a seat is sold once, whoever writes; orders (seat_id, event_id) composite FK \u2192 seats (id, event_id) \u2014 an order's event must be its seat's event; CHECKs \u2014 seats.state in (open, sold); orders.status in (paid, scanned, refunded); amounts > 0",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"event_id\": 1,\n  \"seat_no\": 1\n}"
+      }
+    },
+    {
+      "_id": "fld_2",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "audience: gate (gus, gia)",
+      "description": ""
+    },
+    {
+      "_id": "req_2_0",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "read gate_tickets",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/tix/box/pg/tickets/gate_tickets?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "gus"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "gate"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: viewer_id \u2014 orders joined to staff_events on the order's event: one row per ticket per staff member of its event; viewer_id is the staff id, the rule binds it"
+    },
+    {
+      "_id": "req_2_1",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "action: record-scan",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/tix/box/scans/record?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "gus"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "gate"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'record-scan' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: scans UNIQUE (order_id) \u2014 one scan per ticket",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"order_id\": 1,\n  \"event_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "fld_3",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "audience: organiser (ollie, oren)",
+      "description": ""
+    },
+    {
+      "_id": "req_3_0",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "read organiser_sales",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/tix/box/pg/tickets/organiser_sales?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "tix"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "box"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "ollie"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "organiser"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: organiser_id \u2014 orders joined to events; the view carries events.organiser_id, the rule binds it"
+    },
+    {
+      "_id": "fld_4",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "agent over MCP: care-agent",
+      "description": "The agent channel is JSON-RPC on the MCP port; the token is an mcp-type token whose key_type gates each tool's verb. {{agent_token}} is empty on purpose."
+    },
+    {
+      "_id": "req_4_0",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "health (no credential)",
+      "method": "GET",
+      "url": "{{ _.mcp_base }}/minimal/mcp/ops/v1/health",
+      "headers": [],
+      "description": ""
+    },
+    {
+      "_id": "req_4_1",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "auto_read_rows (agent_events)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"tickets\",\n      \"table\": \"agent_events\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_4_2",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "auto_read_rows (agent_orders)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"tickets\",\n      \"table\": \"agent_orders\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_4_3",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "auto_read_rows (agent_payments)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"tickets\",\n      \"table\": \"agent_payments\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_4_4",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "call_api (refund)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "the ONE governed action. refunds up to 2000 cents, one refund per ticket, nothing else",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"call_api\",\n    \"arguments\": {\n      \"uri\": \"tix/care/orders/refund\",\n      \"method\": \"post\",\n      \"version\": \"1\",\n      \"body\": {\n        \"order_id\": 1,\n        \"amount_cents\": 1\n      }\n    }\n  }\n}"
+      }
+    }
+  ]
+}

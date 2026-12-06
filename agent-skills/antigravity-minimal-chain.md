@@ -1,4 +1,4 @@
-<!-- generated from minimal-chain-SKILL.md v0.4.0 by scripts/render-agent-skills.sh — do not edit by hand -->
+<!-- generated from minimal-chain-SKILL.md v0.5.0 by scripts/render-agent-skills.sh — do not edit by hand -->
 
 # minimal-chain
 
@@ -55,8 +55,8 @@ the owner — never print or commit them). Work in a clone of THIS repository: t
 ## What done looks like
 
 The verify step's script ends `all checks passed` on the live stack, and the repository holds the
-plan, `db/`, `definitions/`, `scripts/`, `docs/` (including `docs/collections/`: a credential-free
-Postman collection + environment + OpenAPI spec of the built surface) and `VERIFICATION.md`. Two complete runs show the
+plan, `db/`, `definitions/`, `scripts/`, `docs/` (including `docs/collections/`: the built surface in
+Postman, Bruno, Insomnia and OpenAPI form with environments, credential-free) and `VERIFICATION.md`. Two complete runs show the
 shape: `examples/event-tickets/` (Core 0.62.13, 28 claims) and `examples/library-lending/`
 (Core 0.69.2, 30 claims, plus the divergence notes a version upgrade produced).
 

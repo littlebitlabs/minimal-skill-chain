@@ -1,0 +1,31 @@
+meta {
+  name: action: record-scan
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/tix/box/scans/record?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: tix
+  X-Project-Id: box
+  X-Space-Id: dev
+  X-User-Id: gus
+  X-User-Roles: gate
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "order_id": 1,
+    "event_id": 1
+  }
+}
+
+docs {
+  action 'record-scan' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: scans UNIQUE (order_id) — one scan per ticket
+}

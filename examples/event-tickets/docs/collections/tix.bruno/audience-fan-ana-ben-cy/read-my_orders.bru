@@ -1,0 +1,24 @@
+meta {
+  name: read my_orders
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/tix/box/pg/tickets/my_orders?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: tix
+  X-Project-Id: box
+  X-Space-Id: dev
+  X-User-Id: ana
+  X-User-Roles: fan
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: fan_id — orders joined to events and seats; the order carries fan_id, the rule binds it
+}

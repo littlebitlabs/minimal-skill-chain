@@ -1,0 +1,30 @@
+meta {
+  name: action: borrow
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/lib/lend/loans/borrow?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: library
+  X-Project-Id: lending
+  X-Space-Id: dev
+  X-User-Id: mia
+  X-User-Roles: member
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "copy_id": 1
+  }
+}
+
+docs {
+  action 'borrow' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: copies.status CHECK ('available','out','repair'); claim-first UPDATE: only one caller turns available->out; partial unique index uq_open_loan_per_copy ON loans(copy_id) WHERE status='out'
+}

@@ -34,8 +34,9 @@ Secrets stay masked everywhere.
 
 ## 3. The hand-off collections
 `python3 .claude/skills/shared/export-collections.py` writes `docs/collections/` from the plan and the
-definitions: a Postman v2.1 collection (Bruno and Insomnia import it too), its environment, and an OpenAPI
-3.0 spec — the same hand-off minimal-pitstop ships per dataset. They are credential-free by design: every
+definitions: the four formats minimal-pitstop ships per dataset — Postman v2.1, Bruno (native folder),
+Insomnia (v4 export) and OpenAPI 3.0 — with an environment for the first three (Postman's own file,
+Bruno's `environments/local.bru`, a resource inside the Insomnia export). Credential-free by design: every
 token variable is EMPTY (mint one with the collection's own request, or fill it locally from `.state/`).
 Prove them before handing over: every generated path must appear in `docs/transcript.md`, and the read
 requests must answer 200 on the live stack with a `.state/` token. Never commit a filled environment.

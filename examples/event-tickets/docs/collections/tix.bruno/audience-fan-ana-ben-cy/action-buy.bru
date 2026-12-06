@@ -1,0 +1,31 @@
+meta {
+  name: action: buy
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/tix/box/orders/buy?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: tix
+  X-Project-Id: box
+  X-Space-Id: dev
+  X-User-Id: ana
+  X-User-Roles: fan
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "event_id": 1,
+    "seat_no": 1
+  }
+}
+
+docs {
+  action 'buy' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: seats UNIQUE (event_id, seat_no) — a seat exists once; orders UNIQUE (seat_id) — a seat is sold once, whoever writes; orders (seat_id, event_id) composite FK → seats (id, event_id) — an order's event must be its seat's event; CHECKs — seats.state in (open, sold); orders.status in (paid, scanned, refunded); amounts > 0
+}

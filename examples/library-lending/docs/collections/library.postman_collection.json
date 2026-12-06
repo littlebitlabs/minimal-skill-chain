@@ -346,7 +346,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"copy_id\": 1,\n  \"member_id\": 1\n}",
+              "raw": "{\n  \"copy_id\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -598,7 +598,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"loan_id\": 1,\n  \"librarian_id\": 1,\n  \"copy_id\": 1\n}",
+              "raw": "{\n  \"loan_id\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -748,7 +748,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"call_api\",\n    \"arguments\": {\n      \"uri\": \"lib/rmd/reminders/record\",\n      \"method\": \"post\",\n      \"version\": \"1\",\n      \"body\": {\n        \"recorded_by\": 1,\n        \"loan_id\": 1\n      }\n    }\n  }\n}",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"call_api\",\n    \"arguments\": {\n      \"uri\": \"lib/rmd/reminders/record\",\n      \"method\": \"post\",\n      \"version\": \"1\",\n      \"body\": {\n        \"loan_id\": 1\n      }\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

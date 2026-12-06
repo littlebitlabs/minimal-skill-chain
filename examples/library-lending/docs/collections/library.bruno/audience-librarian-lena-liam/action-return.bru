@@ -1,0 +1,30 @@
+meta {
+  name: action: return
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/lib/lend/loans/return?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: library
+  X-Project-Id: lending
+  X-Space-Id: dev
+  X-User-Id: lena
+  X-User-Roles: librarian
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "loan_id": 1
+  }
+}
+
+docs {
+  action 'return' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: claim-first UPDATE on status='out': a loan is returned once; branch check inside the claim's WHERE, from the membership table, never the body
+}

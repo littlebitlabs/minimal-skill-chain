@@ -285,7 +285,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"event_id\": 1,\n  \"seat_no\": 1,\n  \"seat_id\": 1,\n  \"fan_id\": 1,\n  \"amount_cents\": 1\n}",
+              "raw": "{\n  \"event_id\": 1,\n  \"seat_no\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -415,7 +415,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"order_id\": 1,\n  \"event_id\": 1,\n  \"staff_id\": 1\n}",
+              "raw": "{\n  \"order_id\": 1,\n  \"event_id\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"

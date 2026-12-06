@@ -1,0 +1,31 @@
+meta {
+  name: mint a read-only token (mia)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/minimal/system/api/v1/access/token
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: library
+  X-Project-Id: lending
+  X-Space-Id: dev
+  X-User-Id: mia
+  X-User-Roles: member
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "mia-app",
+    "description": "mia, via the collection",
+    "roles": "member",
+    "key_type": "-r--",
+    "token_type": "user",
+    "expires_in_days": 7
+  }
+}

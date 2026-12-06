@@ -1,0 +1,41 @@
+meta {
+  name: call_api (refund)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{mcp_base}}/minimal/mcp/rpc/v1
+  body: json
+  auth: none
+}
+
+headers {
+  LB-Access-Token: {{agent_token}}
+  Accept: application/json, text/event-stream
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "call_api",
+      "arguments": {
+        "uri": "tix/care/orders/refund",
+        "method": "post",
+        "version": "1",
+        "body": {
+          "order_id": 1,
+          "amount_cents": 1
+        }
+      }
+    }
+  }
+}
+
+docs {
+  the ONE governed action. refunds up to 2000 cents, one refund per ticket, nothing else
+}

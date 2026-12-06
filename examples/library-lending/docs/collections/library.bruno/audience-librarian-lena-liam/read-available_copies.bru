@@ -1,0 +1,24 @@
+meta {
+  name: read available_copies
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/lib/lend/pg/library/available_copies?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: library
+  X-Project-Id: lending
+  X-Space-Id: dev
+  X-User-Id: lena
+  X-User-Roles: librarian
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: none — same open view
+}
