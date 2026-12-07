@@ -61,6 +61,7 @@ step "5. agent: its login sees only its views (straight to Postgres), and over M
 psql_try lib_agent_read "$DB" "SELECT id FROM agent_overdue_loans LIMIT 1"; BODY=$OUT; has "(1 row)"
 psql_try lib_agent_read "$DB" "SELECT * FROM members"; BODY=$OUT; has "permission denied for table members"
 psql_try lib_agent_act "$DB" "INSERT INTO reminders (loan_id, recorded_by) VALUES (2, 'lib_agent_act')"; BODY=$OUT; has "a reminder is only for an overdue open loan"
+psql_try lib_agent_act "$DB" "SELECT 'beyond=' || count(*) FROM loans WHERE NOT (status = 'out' AND due_date < now())"; BODY=$OUT; has "beyond=0"
 MCP_TOKEN_FILE=$STATE/agent_token; rm -f "$STATE/agent_token.session"
 OUT=$(mcp start-session "Reminder agent" "verify read") ; case $OUT in *session_id*) echo "  ok   the agent can still start a session" ;; *) echo "  FAIL agent start_ai_session"; FAILS=$((FAILS + 1)) ;; esac
 mcp_ok "auto_read_rows (agent_overdue_loans)" auto_read_rows "{\"type\": \"pg\", \"schema\": \"$DB\", \"table\": \"agent_overdue_loans\", \"page_size\": 1, \"page_number\": 0}"

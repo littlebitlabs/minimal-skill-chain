@@ -1,0 +1,70 @@
+# A provider replaces their own settings. The app sends the whole form; 0 (numbers), "" (times) and
+# -1 (weekly_off) mean "not set". A looser value than the platform's is ignored by the matching rule.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: accounts
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - provider
+
+http:
+  uri: accounts/update-provider
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE providers p SET
+        name = ?:name, phone = ?:phone, accepting = ?:accepting,
+        radius_km = CAST(?:radius_km AS numeric),
+        price_per_piece = NULLIF(CAST(?:price_per_piece AS numeric), 0),
+        opens_at = NULLIF(?:opens_at, ''),
+        closes_at = NULLIF(?:closes_at, ''),
+        weekly_off = NULLIF(CAST(?:weekly_off AS int), -1),
+        max_active_jobs = NULLIF(CAST(?:max_active_jobs AS int), 0),
+        min_pieces = NULLIF(CAST(?:min_pieces AS int), 0),
+        turnaround_hours = NULLIF(CAST(?:turnaround_hours AS int), 0)
+      FROM settings s
+      WHERE p.id = ?:caller AND CAST(?:radius_km AS numeric) <= s.max_radius_km
+      RETURNING p.id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("register first, or radius too large") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT * FROM providers WHERE id = ?:caller
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

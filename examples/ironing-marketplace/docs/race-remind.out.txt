@@ -1,0 +1,41 @@
+remind round 1
+   rea      201  won
+   ria      424  reminder refused: not overdue, or already reminded
+   -> ok: calls that won 1, rows in the database 1
+remind round 2
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 3
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 4
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 5
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 6
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 7
+   rea      201  won
+   ria      424  reminder refused: not overdue, or already reminded
+   -> ok: calls that won 1, rows in the database 1
+remind round 8
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 9
+   rea      424  reminder refused: not overdue, or already reminded
+   ria      201  won
+   -> ok: calls that won 1, rows in the database 1
+remind round 10
+   rea      201  won
+   ria      424  reminder refused: not overdue, or already reminded
+   -> ok: calls that won 1, rows in the database 1
+remind: 10 of 10 rounds had exactly one winner

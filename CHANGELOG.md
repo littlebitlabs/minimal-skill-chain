@@ -5,6 +5,42 @@
 ### Changed
 ### Fixed
 
+## [0.7.2] - 2026-12-07
+### Added
+### Changed
+### Fixed
+- Records left from before the agent fix: the ironing example's saved run output and its agent-chapter
+  picture now come from the fixed run, and two sentences in the library example that still said "write list"
+  are corrected.
+
+## [0.7.1] - 2026-12-07
+### Added
+### Changed
+- The agent step puts a task agent in its project's **read list only**. On 0.69.2 that is enough to work, and
+  `create_definition`, `create_permission_template` and `export_definition` are then refused. The action's
+  database login also gets row security, so it sees only the rows it may act on. Applied to the
+  library-lending and ironing-marketplace examples and re-run from a clean slate. 0.62.13 needed the write
+  list; the event-tickets example, built on it, now says so.
+### Fixed
+- A task agent with the write role could export its action's database password, register its own query and
+  read rows outside its job (private issue 1).
+- README: the license section no longer says this is the private repository; the minimal-setup link points at
+  the minimal-setup repository.
+
+## [0.7.0] - 2026-12-07
+### Added
+- `examples/ironing-marketplace/`: a two-sided ironing marketplace built by the chain (36 claims, all
+  PASS), with a web app, per-provider prices, configurable settings, a step-by-step story with screenshots
+  and two Remotion films.
+- `examples/ironing-marketplace/docs/skill-chain.md`: what each of the ten skills does, reads, writes and
+  proves, and how to run the chain.
+### Changed
+- The ironing build film now explains the chain skill by skill; both films follow the Remotion skill's
+  rules (fades, eased motion, premounted scenes).
+- Correction: the example's film sources stay out of the public copy, so the two entries about films apply
+  to the private repository only.
+### Fixed
+
 ## [0.6.6] - 2026-12-07
 ### Added
 - Light-theme variants of both README diagrams (`docs/img/*-light.svg`); the README now serves each

@@ -92,9 +92,9 @@ for r in mine:
     print("   %-6s %-3s %s" % (r["method"], r["status_code"], r["uri"].replace("minimal/", "", 1)))
 seen = {(r["method"], r["status_code"], r["uri"].rsplit("/", 1)[-1]) for r in mine}
 need = {("GET", 200, "agent_overdue_loans"), ("GET", 403, "loans"), ("POST", 201, "record"), ("POST", 424, "record"),
-        ("POST", 400, "token"), ("POST", 201, "template"), ("PUT", 401, "lock"), ("PUT", 401, "v1"), ("GET", 200, "export")}
+        ("POST", 400, "token"), ("POST", 403, "template"), ("PUT", 401, "lock"), ("PUT", 401, "v1"), ("GET", 403, "export")}
 missing = sorted(need - seen)
 print("   missing: %s" % (missing or "none"))
-sys.exit(0 if not missing else 1)' && echo "  ok   the agent's reads, its reminders, the refused calls, and every refused escalation (key widening 400, lock/assign 401, definition rewrite 401) are all there, under one session" || { echo "  FAIL the audit trail lacks one of the agent's calls"; FAILS=$((FAILS + 1)); }
+sys.exit(0 if not missing else 1)' && echo "  ok   the agent's reads, its reminders, the refused calls, and every refused escalation (key widening 400, new template/definition/export 403, lock/assign/rewrite 401) are all there, under one session" || { echo "  FAIL the audit trail lacks one of the agent's calls"; FAILS=$((FAILS + 1)); }
 
 finish

@@ -1,0 +1,64 @@
+# Sign up as a provider (an ironman or a shop). price_per_piece 0 means "use the platform default".
+# Hours and limits are set later with accounts/update-provider.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: accounts
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - provider
+
+http:
+  uri: accounts/register-provider
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO providers (id, name, phone, kind, lat, lng, radius_km, price_per_piece)
+      SELECT ?:caller, ?:name, ?:phone, ?:kind, ?:lat, ?:lng, CAST(?:radius_km AS numeric),
+             NULLIF(CAST(?:price_per_piece AS numeric), 0)
+      FROM settings s
+      WHERE CAST(?:radius_km AS numeric) <= s.max_radius_km
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("already registered, or radius too large") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT id, name, kind, radius_km, price_per_piece FROM providers WHERE id = ?:caller
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

@@ -1,0 +1,31 @@
+meta {
+  name: action: deliver
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/orders/deliver?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "piece_count": 1,
+    "order_id": 1
+  }
+}
+
+docs {
+  action 'deliver' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK delivered_count = picked_up_count
+}

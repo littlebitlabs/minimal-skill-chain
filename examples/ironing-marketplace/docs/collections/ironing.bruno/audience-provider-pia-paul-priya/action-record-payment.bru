@@ -1,0 +1,30 @@
+meta {
+  name: action: record-payment
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/payments/record?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "order_id": 1
+  }
+}
+
+docs {
+  action 'record-payment' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: unique index uq_payment_per_order; CHECK amount > 0; amount computed in SQL, never from the body
+}

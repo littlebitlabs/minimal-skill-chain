@@ -1,0 +1,76 @@
+# The operator replaces the platform settings. One row; the database's CHECKs refuse nonsense.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: settings
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - operator
+
+http:
+  uri: settings/update
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE settings SET
+        default_price_per_piece = CAST(?:default_price_per_piece AS numeric),
+        min_price_per_piece = CAST(?:min_price_per_piece AS numeric),
+        max_price_per_piece = CAST(?:max_price_per_piece AS numeric),
+        pickup_fee = CAST(?:pickup_fee AS numeric),
+        currency = ?:currency,
+        min_pieces = ?:min_pieces,
+        max_pieces = ?:max_pieces,
+        max_open_orders_per_customer = ?:max_open_orders_per_customer,
+        max_active_jobs_per_provider = ?:max_active_jobs_per_provider,
+        max_radius_km = CAST(?:max_radius_km AS numeric),
+        default_radius_km = CAST(?:default_radius_km AS numeric),
+        turnaround_hours = ?:turnaround_hours,
+        request_expiry_hours = ?:request_expiry_hours,
+        reminder_grace_minutes = ?:reminder_grace_minutes,
+        timezone = ?:timezone,
+        support_phone = ?:support_phone,
+        refresh_seconds = ?:refresh_seconds
+      WHERE id = 1 AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = ?:timezone)
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("unknown time zone") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT * FROM settings WHERE id = 1
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

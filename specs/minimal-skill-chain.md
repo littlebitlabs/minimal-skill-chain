@@ -31,6 +31,7 @@ Each skill is instructions plus a check script that fails loudly; inputs are the
 - **govern:** tenancy through views. A row rule binds one column of one object to one header; `X-Org-Id` is refused; a header of your own is forgeable and passes Pitstop's gateway — so the tenant is found through the person. One rule per object; composite foreign keys refuse cross-tenant rows.
 - **logic:** all-or-nothing definitions, claim-first updates, and a race harness whose negative control (guard off, double wins) proves the harness can fail.
 - **agent hardening:** an MCP agent must hold the project write role, and that role can change the project's governance over MCP — so the boundary is the database login, triggers and indexes, never Minimal's own rules.
+  Correction 2026-12-07: on 0.69.2 the read role is enough; a task agent never gets the write role.
 
 ## Risks
 

@@ -1,0 +1,40 @@
+meta {
+  name: action: update-provider
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/accounts/update-provider?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": 1,
+    "phone": 1,
+    "accepting": 1,
+    "radius_km": 1,
+    "price_per_piece": 1,
+    "opens_at": 1,
+    "closes_at": 1,
+    "weekly_off": 1,
+    "max_active_jobs": 1,
+    "min_pieces": 1,
+    "turnaround_hours": 1
+  }
+}
+
+docs {
+  action 'update-provider' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK radius_km, limits > 0; looser values are ignored: see settings.platform_wins
+}

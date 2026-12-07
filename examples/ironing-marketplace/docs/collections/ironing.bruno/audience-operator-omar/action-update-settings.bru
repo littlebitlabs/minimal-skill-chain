@@ -1,0 +1,46 @@
+meta {
+  name: action: update-settings
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/settings/update?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: omar
+  X-User-Roles: operator
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "default_price_per_piece": 1,
+    "min_price_per_piece": 1,
+    "max_price_per_piece": 1,
+    "pickup_fee": 1,
+    "currency": 1,
+    "min_pieces": 1,
+    "max_pieces": 1,
+    "max_open_orders_per_customer": 1,
+    "max_active_jobs_per_provider": 1,
+    "max_radius_km": 1,
+    "default_radius_km": 1,
+    "turnaround_hours": 1,
+    "request_expiry_hours": 1,
+    "reminder_grace_minutes": 1,
+    "timezone": 1,
+    "support_phone": 1,
+    "refresh_seconds": 1
+  }
+}
+
+docs {
+  action 'update-settings' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK single row; CHECK 0 < min_price <= default_price <= max_price; CHECK pickup_fee >= 0; CHECK min_pieces <= max_pieces; CHECK limits and durations > 0
+}

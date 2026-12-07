@@ -1,0 +1,36 @@
+meta {
+  name: action: register-provider
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/accounts/register-provider?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": 1,
+    "phone": 1,
+    "kind": 1,
+    "lat": 1,
+    "lng": 1,
+    "radius_km": 1,
+    "price_per_piece": 1
+  }
+}
+
+docs {
+  action 'register-provider' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: providers primary key; CHECK kind in ('ironman','shop'); CHECK radius_km > 0; radius <= settings.max_radius_km; CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)
+}

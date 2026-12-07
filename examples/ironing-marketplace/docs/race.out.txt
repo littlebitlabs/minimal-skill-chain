@@ -1,0 +1,254 @@
+accept round 1
+   racer1   424  already taken, or you cannot take it now
+   racer2   424  already taken, or you cannot take it now
+   racer3   424  already taken, or you cannot take it now
+   racer4   201  won
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 2
+   racer1   424  already taken, or you cannot take it now
+   racer2   201  won
+   racer3   424  already taken, or you cannot take it now
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 3
+   racer1   424  already taken, or you cannot take it now
+   racer2   424  already taken, or you cannot take it now
+   racer3   201  won
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 4
+   racer1   424  already taken, or you cannot take it now
+   racer2   201  won
+   racer3   424  already taken, or you cannot take it now
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 5
+   racer1   424  already taken, or you cannot take it now
+   racer2   424  already taken, or you cannot take it now
+   racer3   201  won
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 6
+   racer1   424  already taken, or you cannot take it now
+   racer2   424  already taken, or you cannot take it now
+   racer3   201  won
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 7
+   racer1   201  won
+   racer2   424  already taken, or you cannot take it now
+   racer3   424  already taken, or you cannot take it now
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 8
+   racer1   424  already taken, or you cannot take it now
+   racer2   201  won
+   racer3   424  already taken, or you cannot take it now
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 9
+   racer1   424  already taken, or you cannot take it now
+   racer2   424  already taken, or you cannot take it now
+   racer3   424  already taken, or you cannot take it now
+   racer4   201  won
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept round 10
+   racer1   424  already taken, or you cannot take it now
+   racer2   424  already taken, or you cannot take it now
+   racer3   201  won
+   racer4   424  already taken, or you cannot take it now
+   racer5   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+accept: 10 of 10 rounds had exactly one winner
+limit round 1
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+limit round 2
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 3
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 4
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 5
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+limit round 6
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 7
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 8
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 9
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit round 10
+   racer1   424  already taken, or you cannot take it now
+   racer1   201  won
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   racer1   424  already taken, or you cannot take it now
+   -> ok: calls that won 1, rows in the database 1
+limit: 10 of 10 rounds had exactly one winner
+request round 1
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   -> ok: calls that won 1, rows in the database 1
+request round 2
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 3
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 4
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 5
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 6
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 7
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 8
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 9
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request round 10
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 201  won
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   racecust 424  register first, pieces or price out of range, or too many open orders
+   -> ok: calls that won 1, rows in the database 1
+request: 10 of 10 rounds had exactly one winner
+pay round 1
+   racer1   201  won
+   racer1   424  not completed, not yours, or already paid
+   -> ok: calls that won 1, rows in the database 1
+pay round 2
+   racer1   424  not completed, not yours, or already paid
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+pay round 3
+   racer1   201  won
+   racer1   424  not completed, not yours, or already paid
+   -> ok: calls that won 1, rows in the database 1
+pay round 4
+   racer1   424  not completed, not yours, or already paid
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+pay round 5
+   racer1   424  not completed, not yours, or already paid
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+pay round 6
+   racer1   424  not completed, not yours, or already paid
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+pay round 7
+   racer1   201  won
+   racer1   424  not completed, not yours, or already paid
+   -> ok: calls that won 1, rows in the database 1
+pay round 8
+   racer1   424  not completed, not yours, or already paid
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+pay round 9
+   racer1   201  won
+   racer1   424  not completed, not yours, or already paid
+   -> ok: calls that won 1, rows in the database 1
+pay round 10
+   racer1   424  not completed, not yours, or already paid
+   racer1   201  won
+   -> ok: calls that won 1, rows in the database 1
+pay: 10 of 10 rounds had exactly one winner

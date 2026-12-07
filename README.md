@@ -53,7 +53,7 @@ native format (Cursor, Copilot, Codex, Windsurf, Cline, Aider, and more).
 1. Copy `.claude/skills/` into your own (new or empty) repository. Each concept repo carries its own copy of
    the chain and stays self-contained.
 2. You need Docker with Compose v2, `python3`, `openssl`, `curl`, a local Minimal stack
-   ([minimal-setup](https://littlebitlabs.com)) and a Minimal license.
+   ([minimal-setup](https://github.com/littlebitlabs/minimal-setup)) and a Minimal license.
 3. Open Claude Code in your repository and invoke the **minimal-orchestrator** skill with your problem
    statement (or run each skill in order, starting with **minimal-plan**).
 4. The plan skill writes `backend-plan.yaml` and stops. **Nothing is created until you read the plan and say
@@ -130,6 +130,8 @@ is defense in depth, the last line behind the gateway, not a substitute for it.
   check scripts, verification, command record.
 - `examples/library-lending/` — the second run, on the latest Minimal (Core 0.69.2): the same artifacts plus
   the divergence notes vs 0.62.13.
+- `examples/ironing-marketplace/` — the richest one: a two-sided marketplace with a web app, a step-by-step
+  story with screenshots.
 
 ## Security
 
@@ -137,6 +139,4 @@ See [SECURITY.md](SECURITY.md). Never commit `.state/`, `.env.local` or a Minima
 
 ## License
 
-Not yet decided: this is the private source repository. The license will be set when the public mirror is
-published under the Littlebit Labs account (the same mechanism as minimal-setup and Pitstop). Until then, all
-rights reserved.
+Not yet decided. Until a license is added, all rights reserved.

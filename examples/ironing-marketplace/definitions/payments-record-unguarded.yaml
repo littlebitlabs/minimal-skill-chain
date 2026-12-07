@@ -1,0 +1,60 @@
+# NEGATIVE CONTROL - registered only by scripts/race-unguarded.sh, deleted right after.
+# Looks for a payment in one step and inserts in the next.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: payments
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - provider
+
+http:
+  uri: payments/record-unguarded
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      SELECT id FROM orders o WHERE o.id = ?:order_id AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id)
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("already paid") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO payments (order_id, amount, method, recorded_by)
+      SELECT id, pickup_fee + picked_up_count * price_per_piece, 'cash', ?:caller FROM orders WHERE id = ?:order_id
+      RETURNING id AS payment_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

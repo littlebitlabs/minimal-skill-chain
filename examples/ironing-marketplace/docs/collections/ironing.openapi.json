@@ -1,0 +1,1107 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ironing Marketplace \u2014 chain-built backend on Minimal",
+    "version": "0.6.6",
+    "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: An ironing marketplace. Providers (ironmen and ironing shops) sign up with a location and a service radius; customers sign up too. A customer counts their clothes and asks for a pickup. Every provider whose radius covers the customer sees the request, and exactly one wins it. The order moves requested, accepted, picked_up, pressed, delivered, completed (the customer confirms receipt, and the piece counts must match). Cash on delivery is recorded once per order. An AI agent records one reminder per overdue order and can do nothing else. Prices, limits, hours, radius, durations and contact numbers are settings that people change while it runs. Each provider sets their own price per piece; the customer says the most they will pay. Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway. The MCP agent channel is JSON-RPC, not REST; it is in the Postman collection only."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:15145"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "LBAccessToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "LB-Access-Token"
+      }
+    }
+  },
+  "paths": {
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/settings": {
+      "get": {
+        "summary": "read settings (audience: provider)",
+        "description": "table; rule: none \u2014 same single row",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "pia"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "provider"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/settings/update": {
+      "post": {
+        "summary": "update-settings (caller: operator)",
+        "description": "action 'update-settings' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK single row; CHECK 0 < min_price <= default_price <= max_price; CHECK pickup_fee >= 0; CHECK min_pieces <= max_pieces; CHECK limits and durations > 0",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "default_price_per_piece": {
+                    "example": 1
+                  },
+                  "min_price_per_piece": {
+                    "example": 1
+                  },
+                  "max_price_per_piece": {
+                    "example": 1
+                  },
+                  "pickup_fee": {
+                    "example": 1
+                  },
+                  "currency": {
+                    "example": 1
+                  },
+                  "min_pieces": {
+                    "example": 1
+                  },
+                  "max_pieces": {
+                    "example": 1
+                  },
+                  "max_open_orders_per_customer": {
+                    "example": 1
+                  },
+                  "max_active_jobs_per_provider": {
+                    "example": 1
+                  },
+                  "max_radius_km": {
+                    "example": 1
+                  },
+                  "default_radius_km": {
+                    "example": 1
+                  },
+                  "turnaround_hours": {
+                    "example": 1
+                  },
+                  "request_expiry_hours": {
+                    "example": 1
+                  },
+                  "reminder_grace_minutes": {
+                    "example": 1
+                  },
+                  "timezone": {
+                    "example": 1
+                  },
+                  "support_phone": {
+                    "example": 1
+                  },
+                  "refresh_seconds": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/customers": {
+      "get": {
+        "summary": "read customers (audience: customer)",
+        "description": "table; rule: id \u2014 my own profile",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cara"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "customer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/providers_near_me": {
+      "get": {
+        "summary": "read providers_near_me (audience: customer)",
+        "description": "view; rule: customer_id \u2014 providers whose radius covers me: name, kind, distance, price per piece; no phone or coordinates",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cara"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "customer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/my_orders": {
+      "get": {
+        "summary": "read my_orders (audience: customer)",
+        "description": "view; rule: customer_id \u2014 orders left-joined to the winning provider's name and phone, and to payments",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cara"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "customer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/accounts/register-customer": {
+      "post": {
+        "summary": "register-customer (caller: customer)",
+        "description": "action 'register-customer' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: customers primary key; CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "example": 1
+                  },
+                  "phone": {
+                    "example": 1
+                  },
+                  "address": {
+                    "example": 1
+                  },
+                  "lat": {
+                    "example": 1
+                  },
+                  "lng": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/accounts/update-customer": {
+      "post": {
+        "summary": "update-customer (caller: customer)",
+        "description": "action 'update-customer' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "example": 1
+                  },
+                  "phone": {
+                    "example": 1
+                  },
+                  "address": {
+                    "example": 1
+                  },
+                  "lat": {
+                    "example": 1
+                  },
+                  "lng": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/orders/request": {
+      "post": {
+        "summary": "request-pickup (caller: customer)",
+        "description": "action 'request-pickup' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK piece_count > 0; CHECK price cap > 0; fee copied from settings, never from the body",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "piece_count": {
+                    "example": 1
+                  },
+                  "price_cap": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/orders/confirm": {
+      "post": {
+        "summary": "confirm-receipt (caller: customer)",
+        "description": "action 'confirm-receipt' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK received_count = picked_up_count",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "piece_count": {
+                    "example": 1
+                  },
+                  "order_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/providers": {
+      "get": {
+        "summary": "read providers (audience: provider)",
+        "description": "table; rule: id \u2014 my own profile",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "pia"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "provider"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/open_requests": {
+      "get": {
+        "summary": "read open_requests (audience: provider)",
+        "description": "view; rule: provider_id \u2014 requested, unexpired orders joined to the providers who can take them now (radius, switched on, open, below job limit, enough pieces, price within the customer's cap); distance, pieces, this provider's price only: no name, phone, address or coordinates",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "pia"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "provider"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/provider_jobs": {
+      "get": {
+        "summary": "read provider_jobs (audience: provider)",
+        "description": "view; rule: provider_id \u2014 orders this provider won: customer name, phone, address, counts, due time, payment, reminder",
+        "parameters": [
+          {
+            "name": "ps",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size"
+          },
+          {
+            "name": "pg",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page number"
+          },
+          {
+            "name": "X-Org-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ironing"
+          },
+          {
+            "name": "X-Project-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "marketplace"
+          },
+          {
+            "name": "X-Space-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dev"
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "pia"
+          },
+          {
+            "name": "X-User-Roles",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "example": "provider"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rows"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/accounts/register-provider": {
+      "post": {
+        "summary": "register-provider (caller: provider)",
+        "description": "action 'register-provider' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: providers primary key; CHECK kind in ('ironman','shop'); CHECK radius_km > 0; radius <= settings.max_radius_km; CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "example": 1
+                  },
+                  "phone": {
+                    "example": 1
+                  },
+                  "kind": {
+                    "example": 1
+                  },
+                  "lat": {
+                    "example": 1
+                  },
+                  "lng": {
+                    "example": 1
+                  },
+                  "radius_km": {
+                    "example": 1
+                  },
+                  "price_per_piece": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/accounts/update-provider": {
+      "post": {
+        "summary": "update-provider (caller: provider)",
+        "description": "action 'update-provider' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK radius_km, limits > 0; looser values are ignored: see settings.platform_wins",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "example": 1
+                  },
+                  "phone": {
+                    "example": 1
+                  },
+                  "accepting": {
+                    "example": 1
+                  },
+                  "radius_km": {
+                    "example": 1
+                  },
+                  "price_per_piece": {
+                    "example": 1
+                  },
+                  "opens_at": {
+                    "example": 1
+                  },
+                  "closes_at": {
+                    "example": 1
+                  },
+                  "weekly_off": {
+                    "example": 1
+                  },
+                  "max_active_jobs": {
+                    "example": 1
+                  },
+                  "min_pieces": {
+                    "example": 1
+                  },
+                  "turnaround_hours": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/orders/accept": {
+      "post": {
+        "summary": "accept (caller: provider)",
+        "description": "action 'accept' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: claim-first UPDATE: only one caller turns requested -> accepted; trigger trg_order_provider_fixed: once set, provider_id can never change; CHECK: status='requested' exactly when provider_id and price_per_piece are null; CHECK price_per_piece <= price_cap on the order: nobody is charged above their cap; the price comes from the database, never the body",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/orders/pickup": {
+      "post": {
+        "summary": "pick-up (caller: provider)",
+        "description": "action 'pick-up' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK picked_up_count > 0; pickup count <= settings.max_pieces",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "piece_count": {
+                    "example": 1
+                  },
+                  "order_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/orders/pressed": {
+      "post": {
+        "summary": "press (caller: provider)",
+        "description": "action 'press' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: ",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/orders/deliver": {
+      "post": {
+        "summary": "deliver (caller: provider)",
+        "description": "action 'deliver' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK delivered_count = picked_up_count",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "piece_count": {
+                    "example": 1
+                  },
+                  "order_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    },
+    "/minimal/api/rest/v1/iron/mkt/payments/record": {
+      "post": {
+        "summary": "record-payment (caller: provider)",
+        "description": "action 'record-payment' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: unique index uq_payment_per_order; CHECK amount > 0; amount computed in SQL, never from the body",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "example": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the definition's answer"
+          },
+          "424": {
+            "description": "a step failed; everything rolled back"
+          }
+        }
+      }
+    }
+  }
+}

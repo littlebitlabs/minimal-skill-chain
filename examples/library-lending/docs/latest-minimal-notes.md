@@ -27,8 +27,8 @@ On 0.62.13 every `tools/call` had to ride a session: `start_ai_session` first, t
 call, or the call failed with "recording this call failed and nothing was executed". On 0.69.2 a **bare
 `tools/call` with no session id works** - the server records it under a session of its own. `start_ai_session`
 still exists and still groups calls under one session id for the audit trail (this run's agent work is one
-session on the trail), and recording still requires the caller's role in the project's **write list**: with
-the role removed, `start_ai_session` answers "caller does not hold a role permitted to write sessions in this
+session on the trail), and recording requires the caller's role in the project's **read list** (the write
+list is not needed): with the role removed, `start_ai_session` answers "caller does not hold a role permitted to write sessions in this
 project" and a bare call fails with the recording error. Client session glue (the `.session` file dance in
 `scripts/mcp.py`) is now optional.
 
@@ -54,12 +54,13 @@ needs **cr--** (this run's agent key; the baseline's was `c---`).
 
 `create_access_token` with a key letter the presenting token lacks is refused:
 400 **"key_type may not grant a letter the presenting token lacks"**. Together with §4 this closes the
-0.62.13 finding that an agent whose role is in the project write list could loosen its own project's rules
-over MCP (baseline claims A5/A6): on 0.69.2 the agent's `cr--` key cannot call the u-class governance tools,
-cannot rewrite its definition (`update_definition` → 401), and cannot widen its own key. What it still can
-do: create templates (a `c` operation - harmless until assigned) and read its definition's login password via
-`export_definition` (unchanged - the reason the login stays narrow). The database login remains the final
-line and this run re-proves it: a rule-free YAML registered as a what-if is still held by the trigger.
+0.62.13 finding that an agent could loosen its own project's rules over MCP (baseline claims A5/A6).
+
+**Read list only** (found 2026-12-07): a task agent works with its role in `project_read_roles` alone. Then
+`create_definition`, `create_permission_template` and `export_definition` all answer 403. With the write
+list too (what 0.62.13 required), the agent could export its action's database password, register its own
+query and read every loan. The database login stays narrow regardless, now by row security as well as
+grants and triggers.
 
 ## 6. Refusal order and messages
 

@@ -1,0 +1,73 @@
+# A customer asks for a pickup: how many pieces, and the most they will pay per piece.
+# The customer row is locked first, so two taps cannot both slip under the open-order limit.
+# Address, location and pickup fee are copied from the database, never taken from the body.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: orders
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - customer
+
+http:
+  uri: orders/request
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      SELECT id FROM customers WHERE id = ?:caller FOR UPDATE
+    omit: true
+  - sql: >-
+      INSERT INTO orders (customer_id, piece_count, price_cap, pickup_fee, address, lat, lng)
+      SELECT c.id, ?:piece_count, CAST(?:price_cap AS numeric), s.pickup_fee, c.address, c.lat, c.lng
+      FROM customers c CROSS JOIN settings s
+      WHERE c.id = ?:caller
+        AND CAST(?:piece_count AS int) BETWEEN s.min_pieces AND s.max_pieces
+        AND CAST(?:price_cap AS numeric) BETWEEN s.min_price_per_piece AND s.max_price_per_piece
+        AND (SELECT count(*) FROM orders o
+             WHERE o.customer_id = c.id AND o.status <> 'completed'
+               AND NOT (o.status = 'requested'
+                        AND o.requested_at <= now() - make_interval(hours => s.request_expiry_hours)))
+            < s.max_open_orders_per_customer
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_2 == 0 then error("register first, pieces or price out of range, or too many open orders") end
+        return { order_id = step_2[1].id }
+      end
+    omit: true
+  - sql: >-
+      SELECT id AS order_id, status, piece_count, price_cap, pickup_fee FROM orders WHERE id = ?:order_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

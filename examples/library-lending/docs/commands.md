@@ -131,6 +131,7 @@ Findings that shaped this run's scripts (each proven in a step's check and liste
 - **The standing session.** A bare `tools/call` with no `X-Session-Id` works; the server records it under a
   session of its own. `start_ai_session` still exists and still groups calls for the audit trail, and
   recording still requires the caller's role in the project's write list.
+  *Correction 2026-12-07: the read list is enough; see [latest-minimal-notes.md](latest-minimal-notes.md).*
 - **No `mcp:` prefix needed** on an MCP token's user id (the release title): the agent's token is minted as
   plain `lib-reminder` and works; the prefixed form still works too.
 - **key_type gates each tool's semantic verb**, no longer the POST transport: `auto_read_rows` /

@@ -1,0 +1,30 @@
+meta {
+  name: action: press
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/orders/pressed?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "order_id": 1
+  }
+}
+
+docs {
+  action 'press' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: 
+}

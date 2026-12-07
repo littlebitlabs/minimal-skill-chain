@@ -4,6 +4,10 @@
 > Core 0.62.13): the backend the ten skills built from one problem statement, with every check recorded in
 > [VERIFICATION.md](VERIFICATION.md). In this copy the skills live at the repository root (`.claude/skills/`),
 > not inside this folder. To build your own backend, start from the root README.
+>
+> **Do not copy the agent's role lists on a newer Minimal.** 0.62.13 needed the agent in the project's write
+> list. From 0.69.2 the read list is enough, and write lets the agent read its action's database password.
+> See [../library-lending/](../library-lending/).
 
 Two things live here, on purpose in one repository:
 

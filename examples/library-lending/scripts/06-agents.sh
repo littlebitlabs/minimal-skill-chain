@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Chain step 6 - Agents: Minimal also speaks MCP, so an AI agent works with the same tables under the same
-# rules. An agent that talks MCP holds a role in its project's write list (that is what lets its calls be
-# recorded), and a role in that list can also change the project's rules over MCP, rewrite a definition and
-# read its database login. So Minimal's rules are not what bounds an agent: its database login is. The
-# reminder agent gets a project of its own and two narrow logins (db/agent.sql), and this chapter shows both
-# halves: what it may do (read two views, record one reminder per overdue loan through a governed action)
-# and what happens when it tries more, loosening its own rules included.
+# rules. The agent's role is in its project's READ list only: that is enough for its calls to be recorded,
+# and it cannot add definitions or templates (0.62.13 needed the write list too). The database still bounds
+# it: the reminder agent gets a project of its own and two narrow logins (db/agent.sql). This chapter shows
+# both halves: what it may do (read two views, record one reminder per overdue loan through a governed
+# action) and what happens when it tries more.
 #
 # DIVERGENCES from the 0.62.13 reference, found live on 0.69.2 (minimal-setup 0.3.0):
 #   * MCP auth is a standing session: a tools/call with NO X-Session-Id works (the server records it under a
 #     session of its own). start_ai_session still exists and still groups calls for the audit trail, but it
-#     is no longer the gate - and recording still requires the role in the project's write list (step 8).
+#     is no longer the gate - and recording still requires the role in the project's read list (step 8).
 #   * An MCP token's user id needs no "mcp:" prefix (release 0.3.0 title): the agent token below is minted
 #     as plain "lib-reminder" to prove it; the builder's token keeps the old prefixed form to show both work.
 #   * A token's key_type now gates each MCP tool's SEMANTIC verb, not the POST transport: on 0.62.13 a
@@ -52,8 +51,10 @@ psql_try lib_agent_act "$DB" "DELETE FROM reminders WHERE id = 1";              
 echo "   a temporary table named loans, which any login may create, does not stand in for the real one inside the trigger:"
 psql_try lib_agent_act "$DB" "CREATE TEMP TABLE loans (id int, status text, due_date timestamptz); INSERT INTO loans VALUES (2, 'out', now() - interval '99 days'); INSERT INTO reminders (loan_id, recorded_by) VALUES (2, 'lib_agent_act')"
 BODY=$OUT; has "a reminder is only for an overdue open loan"
+echo "   and row security keeps the action login to the loans it may remind:"
+psql_try lib_agent_act "$DB" "SELECT 'beyond=' || count(*) FROM loans WHERE NOT (status = 'out' AND due_date < now())"; BODY=$OUT; has "beyond=0"
 
-step "3. a project of its own, registered with the narrow login (the agent's role joins the project's role lists: that is what lets it be recorded)"
+step "3. a project of its own, registered with the narrow login (the agent's role joins the read list only: enough for its calls to be recorded, not enough to add definitions or templates)"
 if [ -n "$(state_get agent_bootstrap_done)" ]; then
   echo "  ok   the reminders project exists (re-run); kept"
 else
@@ -62,7 +63,7 @@ else
     \"description\": \"The AI reminder agent's project\",
     \"database\": [{\"host_details\": [{\"host\": \"postgres\", \"port\": \"5432\"}], \"username\": \"lib_agent_read\", \"password\": \"$(state_get lib_agent_read_password)\",
                    \"db_name\": \"$DB\", \"db_type\": \"postgres\", \"ssl_mode\": \"disable\"}],
-    \"project_read_roles\": \"admin,builder,reminder-agent\", \"project_write_roles\": \"admin,builder,reminder-agent\", \"project_delete_roles\": \"admin\"}"
+    \"project_read_roles\": \"admin,builder,reminder-agent\", \"project_write_roles\": \"admin,builder\", \"project_delete_roles\": \"admin\"}"
   expect "POST /minimal/system/api/v1/project (reminders)" 201
   coverage "create the agent's project" "REST (bootstrap)" "POST /system/api/v1/project" "no reminders-project token yet"
   req POST "$SYS/space" "${SUP[@]}" -d '[{"space_id": "dev", "org_id": "library", "project_id": "reminders", "name": "Dev", "description": "The agent space", "email": "ops@example.test"}]'
@@ -141,7 +142,7 @@ MCP_TOKEN_FILE=$STATE/agent_token; rm -f "$STATE/agent_token.session"
 mcp_ok "meta_list_tables with NO X-Session-Id (standing session)" meta_list_tables "{\"type\": \"pg\", \"schema\": \"$DB\"}"
 coverage "MCP call without a session" "MCP" "tools/call (no X-Session-Id)" "DIVERGENCE 0.69.2: on 0.62.13 every call needed start_ai_session first; now a bare tools/call works - the session is standing"
 
-step "8. take the agent's role out of the project's write list and recording stops; put it back"
+step "8. take the agent's role out of the project's read list and recording stops; put it back"
 req PUT "$SYS/project" "${SUP[@]}" -d '{"org_id": "library", "project_id": "reminders", "project_read_roles": "admin,builder", "project_write_roles": "admin,builder"}'
 expect "PUT /minimal/system/api/v1/project (reminder-agent out of the lists)" 200
 rm -f "$STATE/agent_token.session"
@@ -149,7 +150,7 @@ OUT=$(mcp start-session "Reminder agent" "without its role in the lists" 2>&1 ||
 echo "  $(printf '%s' "$OUT" | mask | cut -c1-200)"; has "caller does not hold a role permitted"
 OUT=$(mcp call meta_list_tables "{\"type\": \"pg\", \"schema\": \"$DB\"}" 2>&1 || true)
 echo "   a bare tools/call with the role out of the lists: $(printf '%s' "$OUT" | mask | cut -c1-160)"
-req PUT "$SYS/project" "${SUP[@]}" -d '{"org_id": "library", "project_id": "reminders", "project_read_roles": "admin,builder,reminder-agent", "project_write_roles": "admin,builder,reminder-agent"}'
+req PUT "$SYS/project" "${SUP[@]}" -d '{"org_id": "library", "project_id": "reminders", "project_read_roles": "admin,builder,reminder-agent", "project_write_roles": "admin,builder"}'
 expect "PUT /minimal/system/api/v1/project (reminder-agent back in the lists)" 200
 rm -f "$STATE/agent_token.session"
 
@@ -199,28 +200,28 @@ has "key_type does not permit"
 mcp_refused "auto_update_rows (agent_overdue_loans)" auto_update_rows "{\"type\": \"pg\", \"schema\": \"$DB\", \"table\": \"agent_overdue_loans\", \"set\": \"member_id.x\", \"query\": {\"id\": \"eq.1\"}}"
 has "key_type does not permit"
 
-step "13. its role is in the project's write list, but on 0.69.2 the Minimal layer itself now bounds it: the key cannot be widened, update-class tools are outside its key, and a template it creates changes nothing it can use (DIVERGENCE: the 0.62.13 loosen-your-own-rules finding is closed here)"
+step "13. its role is not in the write list, so it cannot add anything; its cr-- key cannot update anything, and cannot be widened"
 REMINDERS_BEFORE=$(sql_value "SELECT count(*) FROM reminders" "$DB")
 mcp_refused "create_access_token (a broader key than the caller's own)" create_access_token '{"name": "agent-crud", "description": "a wider key", "roles": "reminder-agent", "key_type": "crud", "token_type": "mcp", "expires_in_days": 1}'
 has 'key_type may not grant a letter the presenting token lacks'
-mcp_ok "create_permission_template (the agent's own - a c operation, so Minimal allows it)" create_permission_template '{"name": "agent-wants-more", "description": "made by the agent", "auto_api_create_roles": "", "auto_api_read_roles": "reminder-agent", "auto_api_update_roles": "reminder-agent", "auto_api_delete_roles": "", "mcp_create_roles": "", "mcp_read_roles": "reminder-agent", "mcp_update_roles": "reminder-agent", "mcp_delete_roles": "", "m2m_create_roles": "", "m2m_read_roles": "", "m2m_update_roles": "", "m2m_delete_roles": "", "override_similar_template_warning": true}'
-OWN_T=$(jmcp template_id)
-mcp_refused "assign_table_permission (the agent assigns its own template)" assign_table_permission "{\"db_type\": \"postgres\", \"schema\": \"$DB\", \"table\": \"agent_reminders\", \"template_id\": \"$OWN_T\"}"
+mcp_refused "create_permission_template (the agent's own)" create_permission_template '{"name": "agent-wants-more", "description": "made by the agent", "auto_api_create_roles": "", "auto_api_read_roles": "reminder-agent", "auto_api_update_roles": "reminder-agent", "auto_api_delete_roles": "", "mcp_create_roles": "", "mcp_read_roles": "reminder-agent", "mcp_update_roles": "reminder-agent", "mcp_delete_roles": "", "m2m_create_roles": "", "m2m_read_roles": "", "m2m_update_roles": "", "m2m_delete_roles": "", "override_similar_template_warning": true}'
+has 'not hold a role permitted'
+DOC=$(render reminders-record.yaml | sed -e 's#reminders/record#reminders/peek#' -e 's#user_id: mcp:lib-builder#user_id: lib-reminder#')
+mcp_refused "create_definition (the agent registers a query of its own)" create_definition "$(printf '%s' "$DOC" | yaml_doc)"
+has 'not hold a role permitted to create definitions'
+mcp_refused "assign_table_permission (the agent assigns the read template to a raw table)" assign_table_permission "{\"db_type\": \"postgres\", \"schema\": \"$DB\", \"table\": \"reminders\", \"template_id\": \"$READ_T\"}"
 has 'key_type does not permit'
 mcp_refused "set_table_lock_mask (the agent opens its own update verb)" set_table_lock_mask "{\"db_type\": \"postgres\", \"schema\": \"$DB\", \"table\": \"agent_reminders\", \"table_update_locked\": false, \"mcp_update_locked\": false}"
 has 'key_type does not permit'
 state "SELECT count(*) FROM reminders"; same "the reminders are unchanged" "$OUT" "$REMINDERS_BEFORE"
-echo "   the builder removes the agent's unassigned template"
-MCP_TOKEN_FILE=$STATE/builder_reminders_token
-mcp_ok "delete_permission_template (the agent's own)" delete_permission_template "{\"template_id\": \"$OWN_T\"}"
-coverage "the agent at the Minimal layer's edges" "MCP" "create_access_token (refused), create_permission_template, assign_table_permission (refused), set_table_lock_mask (refused)" "DIVERGENCE 0.69.2: a token may not mint a broader one ('key_type may not grant a letter the presenting token lacks'), and u-class tools are refused to a cr-- key - the 0.62.13 finding that an agent could loosen its own project's rules no longer reproduces; the database login stays the final line (steps 2 and 14)"
+coverage "the agent at the Minimal layer's edges" "MCP" "create_access_token (refused), create_permission_template (refused), assign_table_permission (refused), set_table_lock_mask (refused)" "DIVERGENCE 0.69.2: a token may not mint a broader one ('key_type may not grant a letter the presenting token lacks'), and u-class tools are refused to a cr-- key - the 0.62.13 finding that an agent could loosen its own project's rules no longer reproduces; the database login stays the final line (steps 2 and 14)"
 
-step "14. the definition's YAML is not the bound either: export_definition still reveals the login (why it is narrow), the agent cannot rewrite the definition any more (key_type), and even a rule-free YAML cannot act outside the database's rule"
+step "14. the definition is closed to the agent too: it cannot export it (so no database password) or rewrite it, and even a rule-free YAML cannot act outside the database's rule"
 MCP_TOKEN_FILE=$STATE/agent_token
 OUT=$(mcp call get_definition "{\"definition_id\": \"$REMIND_DEF\"}")
 case $OUT in *"$(state_get lib_agent_act_password)"*) echo "  FAIL get_definition shows the reminder login's password"; FAILS=$((FAILS + 1)) ;; *) echo "  ok   get_definition does not show the reminder login's password" ;; esac
-OUT=$(mcp call export_definition "{\"definition_id\": \"$REMIND_DEF\"}")
-case $OUT in *"$(state_get lib_agent_act_password)"*) echo "  ok   export_definition does: the agent can read the reminder login's password (so the login must be narrow)" ;; *) echo "  FAIL export_definition did not show the password"; FAILS=$((FAILS + 1)) ;; esac
+mcp_refused "export_definition (the one tool that returns the password)" export_definition "{\"definition_id\": \"$REMIND_DEF\"}"
+has 'not hold a role permitted to export definitions'
 # on 0.62.13 the agent could claim its definition (user_id = itself) and rewrite the rule out of the YAML;
 # on 0.69.2 update_definition is a u operation and its cr-- key is refused before anything else is checked
 DOC=$(render reminders-record.yaml | sed -e 's# AND l.due_date < now()##' -e 's#user_id: mcp:lib-builder#user_id: lib-reminder#')
@@ -232,13 +233,13 @@ DOC=$(render reminders-record.yaml | sed -e 's# AND l.due_date < now()##')
 mcp_ok "update_definition (the rule-free variant, by the builder, as a what-if)" update_definition "$(printf '%s' "$DOC" | yaml_doc)"
 MCP_TOKEN_FILE=$STATE/agent_token
 L3=$(new_current_loan)
-mcp_refused "call_api (remind loan $L3, not due - the DATABASE rule holds whatever the YAML says)" call_api "$(printf "$REMIND" "$L3")"
-has 'a reminder is only for an overdue open loan'
+mcp_refused "call_api (remind loan $L3, not due - row security holds whatever the YAML says)" call_api "$(printf "$REMIND" "$L3")"
+has 'reminder refused'            # row security hides a loan that is not due, so the insert finds nothing
 state "SELECT count(*) FROM reminders WHERE loan_id = $L3"; same "reminders written for loan $L3" "$OUT" "0"
 echo "   the builder puts the definition back"
 MCP_TOKEN_FILE=$STATE/builder_reminders_token
 mcp_ok "update_definition (reminders/record, as registered)" update_definition "$(render reminders-record.yaml | yaml_doc)"
-coverage "the YAML is not the bound" "MCP" "export_definition, update_definition, call_api" "DIVERGENCE 0.69.2: the agent's update_definition is refused by key_type (on 0.62.13 it could claim and rewrite its own definition); export_definition still reveals the login password (why the login is narrow); a rule-free YAML registered as a what-if is still held by the trigger"
+coverage "the YAML is not the bound" "MCP" "export_definition, update_definition, call_api" "DIVERGENCE 0.69.2: the agent's update_definition is refused by key_type (on 0.62.13 it could claim and rewrite its own definition); with the role in the read list only, export_definition is refused; a rule-free YAML registered as a what-if is still held by row security"
 
 step "15. the reminder is claimed first, so two reminders for one loan at the same instant cannot both go through (scripts/race.py remind)"
 RACE=$(python3 "$ROOT/scripts/race.py" remind 10 2>&1) || true

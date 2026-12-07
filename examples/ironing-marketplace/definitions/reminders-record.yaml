@@ -1,0 +1,71 @@
+# The AI agent's one action: record a reminder for an overdue order. The claim IS the write.
+# It lives in the agent's own project and runs with iron_agent_act, whose limits the DATABASE keeps whatever
+# this file says (db/agent.sql). permission names only the builder: there is no human door.
+
+identifiers:
+  org_id: ironing
+  project_id: reminders
+  feature_id: reminders
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - builder
+
+mcp:
+  enabled: true
+  mcp_roles:
+    - reminder-agent
+  requires_approval: false
+
+http:
+  uri: reminders/record
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO reminders (order_id, recorded_by)
+      SELECT o.id, ?:caller
+      FROM orders o CROSS JOIN settings s
+      WHERE o.id = ?:order_id AND o.status IN ('accepted', 'picked_up', 'pressed')
+        AND o.due_at + make_interval(mins => s.reminder_grace_minutes) < now()
+      ON CONFLICT (order_id) DO NOTHING
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("reminder refused: not overdue, or already reminded") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT id AS reminder_id, order_id, recorded_by FROM reminders WHERE order_id = ?:order_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_agent_act
+  password: __IRON_AGENT_ACT_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

@@ -1,0 +1,34 @@
+meta {
+  name: action: update-customer
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/accounts/update-customer?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: cara
+  X-User-Roles: customer
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": 1,
+    "phone": 1,
+    "address": 1,
+    "lat": 1,
+    "lng": 1
+  }
+}
+
+docs {
+  action 'update-customer' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)
+}

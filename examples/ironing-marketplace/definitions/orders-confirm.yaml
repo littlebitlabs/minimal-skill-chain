@@ -1,0 +1,59 @@
+# Receipt: the CUSTOMER counts and confirms. It must equal the pickup count.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: orders
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - customer
+
+http:
+  uri: orders/confirm
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE orders SET status = 'completed', received_count = ?:piece_count, completed_at = now()
+      WHERE id = ?:order_id AND customer_id = ?:caller AND status = 'delivered' AND picked_up_count = ?:piece_count
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("the count does not match, or not your delivered order") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT id AS order_id, status, picked_up_count, delivered_count, received_count FROM orders WHERE id = ?:order_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

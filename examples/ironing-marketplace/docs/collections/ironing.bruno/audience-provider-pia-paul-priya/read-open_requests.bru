@@ -1,0 +1,24 @@
+meta {
+  name: read open_requests
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/open_requests?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: provider_id — requested, unexpired orders joined to the providers who can take them now (radius, switched on, open, below job limit, enough pieces, price within the customer's cap); distance, pieces, this provider's price only: no name, phone, address or coordinates
+}

@@ -1,0 +1,61 @@
+# NEGATIVE CONTROL - registered only by scripts/race-unguarded.sh, deleted right after.
+# Checks open_requests in one step and takes the order in the next.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: orders
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - provider
+
+http:
+  uri: orders/accept-unguarded
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      SELECT id, price_per_piece FROM open_requests WHERE id = ?:order_id AND provider_id = ?:caller
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("already taken") end
+        return { price = step_1[1].price_per_piece }
+      end
+    omit: true
+  - sql: >-
+      UPDATE orders SET status = 'accepted', provider_id = ?:caller, price_per_piece = CAST(?:price AS numeric),
+             accepted_at = now(), due_at = now() + interval '24 hours'
+      WHERE id = ?:order_id
+      RETURNING id AS order_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

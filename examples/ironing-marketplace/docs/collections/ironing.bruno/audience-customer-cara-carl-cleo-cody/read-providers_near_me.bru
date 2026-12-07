@@ -1,0 +1,24 @@
+meta {
+  name: read providers_near_me
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/providers_near_me?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: cara
+  X-User-Roles: customer
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: customer_id — providers whose radius covers me: name, kind, distance, price per piece; no phone or coordinates
+}

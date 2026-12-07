@@ -1,0 +1,61 @@
+# The winning provider counts the clothes at the door. This count is the one delivery and receipt must match.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: orders
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - provider
+
+http:
+  uri: orders/pickup
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      UPDATE orders o SET status = 'picked_up', picked_up_count = ?:piece_count, picked_up_at = now()
+      FROM settings s
+      WHERE o.id = ?:order_id AND o.provider_id = ?:caller AND o.status = 'accepted'
+        AND CAST(?:piece_count AS int) BETWEEN 1 AND s.max_pieces
+      RETURNING o.id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("not your order, not in the accepted step, or the count is out of range") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT id AS order_id, status, picked_up_count, delivered_count, received_count FROM orders WHERE id = ?:order_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

@@ -2,10 +2,9 @@
 -- registers, and a second login for the remind definition whose limits the DATABASE keeps, whatever the
 -- YAML says.
 --
--- Why this exists: an agent that talks MCP holds a role in its project's write list (that is what lets its
--- calls be recorded), and a role in that list can also change that project's rules over MCP (open its own
--- verbs, give itself a template), and read a definition's database login (export_definition). So Minimal's
--- rules are not what bounds an agent: its database login is. Run once, by the database owner, after
+-- Why this exists: Minimal keeps the agent's role in its project's read list only, but an MCP caller can
+-- still read a definition's database password (export_definition). So the database login must be narrow
+-- enough that holding it gains nothing beyond the job. Run once, by the database owner, after
 -- lib_agent_read and lib_agent_act exist (scripts/06-agents.sh).
 --
 --   lib_agent_read  reads overdue loans and recorded reminders through two views; can change nothing
@@ -25,6 +24,13 @@ GRANT SELECT ON agent_overdue_loans, agent_reminders TO lib_agent_read;
 GRANT SELECT ON loans, reminders TO lib_agent_act;
 GRANT INSERT (loan_id, recorded_by) ON reminders TO lib_agent_act;
 GRANT USAGE ON SEQUENCE reminders_id_seq TO lib_agent_act;
+
+-- A grant names tables, not rows. Row security keeps this login to the loans it may remind: open and past
+-- due. Every other login still sees whatever its grants allow.
+ALTER TABLE loans ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS loans_visible ON loans;
+CREATE POLICY loans_visible ON loans
+  USING (current_user <> 'lib_agent_act' OR (status = 'out' AND due_date < now()));
 
 -- A grant cannot limit a value, so a trigger does. It applies to the login lib_agent_act and to nobody else.
 -- The function pins its search_path (pg_temp last) and names its tables with the schema: otherwise a

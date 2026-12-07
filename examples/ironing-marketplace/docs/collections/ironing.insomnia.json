@@ -1,0 +1,989 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "minimal-skill-chain/export-collections.py",
+  "resources": [
+    {
+      "_id": "wrk_chain",
+      "_type": "workspace",
+      "name": "Ironing Marketplace \u2014 chain-built backend on Minimal",
+      "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: An ironing marketplace. Providers (ironmen and ironing shops) sign up with a location and a service radius; customers sign up too. A customer counts their clothes and asks for a pickup. Every provider whose radius covers the customer sees the request, and exactly one wins it. The order moves requested, accepted, picked_up, pressed, delivered, completed (the customer confirms receipt, and the piece counts must match). Cash on delivery is recorded once per order. An AI agent records one reminder per overdue order and can do nothing else. Prices, limits, hours, radius, durations and contact numbers are settings that people change while it runs. Each provider sets their own price per piece; the customer says the most they will pay. Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_local",
+      "_type": "environment",
+      "parentId": "wrk_chain",
+      "name": "Ironing Marketplace \u2014 local stack",
+      "data": {
+        "base_url": "http://127.0.0.1:15145",
+        "mcp_base": "http://127.0.0.1:15146",
+        "token": "",
+        "agent_token": ""
+      }
+    },
+    {
+      "_id": "fld_0",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "tokens",
+      "description": "A token is minted by its OWNER (the five headers say who), then replaces all five. The environment's {{token}} is empty on purpose: run the mint request and paste access_token from the answer."
+    },
+    {
+      "_id": "req_0_0",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "mint a read-only token (omar)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/system/api/v1/access/token",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "omar"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "operator"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"omar-app\",\n  \"description\": \"omar, via the collection\",\n  \"roles\": \"operator\",\n  \"key_type\": \"-r--\",\n  \"token_type\": \"user\",\n  \"expires_in_days\": 7\n}"
+      }
+    },
+    {
+      "_id": "req_0_1",
+      "_type": "request",
+      "parentId": "fld_0",
+      "name": "read with the token only",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/settings?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.token }}"
+        }
+      ],
+      "description": ""
+    },
+    {
+      "_id": "fld_1",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "audience: operator (omar)",
+      "description": ""
+    },
+    {
+      "_id": "req_1_0",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "read settings",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/settings?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "omar"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "operator"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "table; rule: none \u2014 the one platform settings row"
+    },
+    {
+      "_id": "req_1_1",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "action: update-settings",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/settings/update?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "omar"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "operator"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'update-settings' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK single row; CHECK 0 < min_price <= default_price <= max_price; CHECK pickup_fee >= 0; CHECK min_pieces <= max_pieces; CHECK limits and durations > 0",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"default_price_per_piece\": 1,\n  \"min_price_per_piece\": 1,\n  \"max_price_per_piece\": 1,\n  \"pickup_fee\": 1,\n  \"currency\": 1,\n  \"min_pieces\": 1,\n  \"max_pieces\": 1,\n  \"max_open_orders_per_customer\": 1,\n  \"max_active_jobs_per_provider\": 1,\n  \"max_radius_km\": 1,\n  \"default_radius_km\": 1,\n  \"turnaround_hours\": 1,\n  \"request_expiry_hours\": 1,\n  \"reminder_grace_minutes\": 1,\n  \"timezone\": 1,\n  \"support_phone\": 1,\n  \"refresh_seconds\": 1\n}"
+      }
+    },
+    {
+      "_id": "fld_2",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "audience: customer (cara, carl, cleo, cody)",
+      "description": ""
+    },
+    {
+      "_id": "req_2_0",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "read settings",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/settings?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "table; rule: none \u2014 prices, limits, durations, support number; one row"
+    },
+    {
+      "_id": "req_2_1",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "read customers",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/customers?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "table; rule: id \u2014 my own profile"
+    },
+    {
+      "_id": "req_2_2",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "read providers_near_me",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/providers_near_me?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: customer_id \u2014 providers whose radius covers me: name, kind, distance, price per piece; no phone or coordinates"
+    },
+    {
+      "_id": "req_2_3",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "read my_orders",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/my_orders?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: customer_id \u2014 orders left-joined to the winning provider's name and phone, and to payments"
+    },
+    {
+      "_id": "req_2_4",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "action: register-customer",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/accounts/register-customer?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'register-customer' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: customers primary key; CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": 1,\n  \"phone\": 1,\n  \"address\": 1,\n  \"lat\": 1,\n  \"lng\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_2_5",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "action: update-customer",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/accounts/update-customer?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'update-customer' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": 1,\n  \"phone\": 1,\n  \"address\": 1,\n  \"lat\": 1,\n  \"lng\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_2_6",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "action: request-pickup",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/orders/request?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'request-pickup' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK piece_count > 0; CHECK price cap > 0; fee copied from settings, never from the body",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"piece_count\": 1,\n  \"price_cap\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_2_7",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "action: confirm-receipt",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/orders/confirm?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "cara"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "customer"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'confirm-receipt' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK received_count = picked_up_count",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"piece_count\": 1,\n  \"order_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "fld_3",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "audience: provider (pia, paul, priya)",
+      "description": ""
+    },
+    {
+      "_id": "req_3_0",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "read settings",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/settings?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "table; rule: none \u2014 same single row"
+    },
+    {
+      "_id": "req_3_1",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "read providers",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/providers?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "table; rule: id \u2014 my own profile"
+    },
+    {
+      "_id": "req_3_2",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "read open_requests",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/open_requests?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: provider_id \u2014 requested, unexpired orders joined to the providers who can take them now (radius, switched on, open, below job limit, enough pieces, price within the customer's cap); distance, pieces, this provider's price only: no name, phone, address or coordinates"
+    },
+    {
+      "_id": "req_3_3",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "read provider_jobs",
+      "method": "GET",
+      "url": "{{ _.base_url }}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/provider_jobs?ps=5&pg=0",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "view; rule: provider_id \u2014 orders this provider won: customer name, phone, address, counts, due time, payment, reminder"
+    },
+    {
+      "_id": "req_3_4",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: register-provider",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/accounts/register-provider?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'register-provider' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: providers primary key; CHECK kind in ('ironman','shop'); CHECK radius_km > 0; radius <= settings.max_radius_km; CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": 1,\n  \"phone\": 1,\n  \"kind\": 1,\n  \"lat\": 1,\n  \"lng\": 1,\n  \"radius_km\": 1,\n  \"price_per_piece\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_3_5",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: update-provider",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/accounts/update-provider?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'update-provider' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK radius_km, limits > 0; looser values are ignored: see settings.platform_wins",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": 1,\n  \"phone\": 1,\n  \"accepting\": 1,\n  \"radius_km\": 1,\n  \"price_per_piece\": 1,\n  \"opens_at\": 1,\n  \"closes_at\": 1,\n  \"weekly_off\": 1,\n  \"max_active_jobs\": 1,\n  \"min_pieces\": 1,\n  \"turnaround_hours\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_3_6",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: accept",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/orders/accept?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'accept' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: claim-first UPDATE: only one caller turns requested -> accepted; trigger trg_order_provider_fixed: once set, provider_id can never change; CHECK: status='requested' exactly when provider_id and price_per_piece are null; CHECK price_per_piece <= price_cap on the order: nobody is charged above their cap; the price comes from the database, never the body",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"order_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_3_7",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: pick-up",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/orders/pickup?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'pick-up' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK picked_up_count > 0; pickup count <= settings.max_pieces",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"piece_count\": 1,\n  \"order_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_3_8",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: press",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/orders/pressed?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'press' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: ",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"order_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_3_9",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: deliver",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/orders/deliver?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'deliver' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK delivered_count = picked_up_count",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"piece_count\": 1,\n  \"order_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "req_3_10",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "action: record-payment",
+      "method": "POST",
+      "url": "{{ _.base_url }}/minimal/api/rest/v1/iron/mkt/payments/record?version=1",
+      "headers": [
+        {
+          "name": "X-Org-Id",
+          "value": "ironing"
+        },
+        {
+          "name": "X-Project-Id",
+          "value": "marketplace"
+        },
+        {
+          "name": "X-Space-Id",
+          "value": "dev"
+        },
+        {
+          "name": "X-User-Id",
+          "value": "pia"
+        },
+        {
+          "name": "X-User-Roles",
+          "value": "provider"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "action 'record-payment' \u2014 all-or-nothing definition; identity from X-User-Id, never the body. Guards: unique index uq_payment_per_order; CHECK amount > 0; amount computed in SQL, never from the body",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"order_id\": 1\n}"
+      }
+    },
+    {
+      "_id": "fld_4",
+      "_type": "request_group",
+      "parentId": "wrk_chain",
+      "name": "agent over MCP: reminder-agent",
+      "description": "The agent channel is JSON-RPC on the MCP port; the token is an mcp-type token whose key_type gates each tool's verb. {{agent_token}} is empty on purpose."
+    },
+    {
+      "_id": "req_4_0",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "health (no credential)",
+      "method": "GET",
+      "url": "{{ _.mcp_base }}/minimal/mcp/ops/v1/health",
+      "headers": [],
+      "description": ""
+    },
+    {
+      "_id": "req_4_1",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "auto_read_rows (agent_overdue_orders)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"ironing\",\n      \"table\": \"agent_overdue_orders\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_4_2",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "auto_read_rows (agent_reminders)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"auto_read_rows\",\n    \"arguments\": {\n      \"type\": \"pg\",\n      \"schema\": \"ironing\",\n      \"table\": \"agent_reminders\",\n      \"page_size\": 5,\n      \"page_number\": 0\n    }\n  }\n}"
+      }
+    },
+    {
+      "_id": "req_4_3",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "call_api (remind)",
+      "method": "POST",
+      "url": "{{ _.mcp_base }}/minimal/mcp/rpc/v1",
+      "headers": [
+        {
+          "name": "LB-Access-Token",
+          "value": "{{ _.agent_token }}"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json, text/event-stream"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "description": "the ONE governed action. read overdue orders; record exactly one reminder per order; nothing else",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"call_api\",\n    \"arguments\": {\n      \"uri\": \"iron/rmd/reminders/record\",\n      \"method\": \"post\",\n      \"version\": \"1\",\n      \"body\": {\n        \"order_id\": 1\n      }\n    }\n  }\n}"
+      }
+    }
+  ]
+}

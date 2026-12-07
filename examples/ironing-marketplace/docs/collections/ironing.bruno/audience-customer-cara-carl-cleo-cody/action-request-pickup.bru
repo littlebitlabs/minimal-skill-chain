@@ -1,0 +1,31 @@
+meta {
+  name: action: request-pickup
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/orders/request?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: cara
+  X-User-Roles: customer
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "piece_count": 1,
+    "price_cap": 1
+  }
+}
+
+docs {
+  action 'request-pickup' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: CHECK piece_count > 0; CHECK price cap > 0; fee copied from settings, never from the body
+}

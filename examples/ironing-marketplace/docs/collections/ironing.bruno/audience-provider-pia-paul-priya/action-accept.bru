@@ -1,0 +1,30 @@
+meta {
+  name: action: accept
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/minimal/api/rest/v1/iron/mkt/orders/accept?version=1
+  body: json
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: pia
+  X-User-Roles: provider
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "order_id": 1
+  }
+}
+
+docs {
+  action 'accept' — all-or-nothing definition; identity from X-User-Id, never the body. Guards: claim-first UPDATE: only one caller turns requested -> accepted; trigger trg_order_provider_fixed: once set, provider_id can never change; CHECK: status='requested' exactly when provider_id and price_per_piece are null; CHECK price_per_piece <= price_cap on the order: nobody is charged above their cap; the price comes from the database, never the body
+}

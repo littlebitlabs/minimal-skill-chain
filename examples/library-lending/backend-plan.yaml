@@ -35,7 +35,7 @@ logins:
   api: lib_api                # registered by the lending project; reads ONLY served objects
   app: lib_app                # borrow/return definitions run with this
   agent_read: lib_agent_read  # registered by the reminders project; reads the two agent views only
-  agent_act: lib_agent_act    # the remind definition runs with this; triggers + grants bound it
+  agent_act: lib_agent_act    # the remind definition runs with this; row security + triggers + grants bound it
 
 audiences:
   - role: member

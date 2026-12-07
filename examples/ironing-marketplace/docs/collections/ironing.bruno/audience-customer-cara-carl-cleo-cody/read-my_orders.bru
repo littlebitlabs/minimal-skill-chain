@@ -1,0 +1,24 @@
+meta {
+  name: read my_orders
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/minimal/api/rest/auto/v1/iron/mkt/pg/ironing/my_orders?ps=5&pg=0
+  body: none
+  auth: none
+}
+
+headers {
+  X-Org-Id: ironing
+  X-Project-Id: marketplace
+  X-Space-Id: dev
+  X-User-Id: cara
+  X-User-Roles: customer
+  Content-Type: application/json
+}
+
+docs {
+  view; rule: customer_id — orders left-joined to the winning provider's name and phone, and to payments
+}

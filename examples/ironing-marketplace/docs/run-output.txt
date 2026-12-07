@@ -1,0 +1,533 @@
+== Chapter 2 - Model ==
+0. this run's start, and a fresh coverage table (the MCP-first record)
+  ok   run_started written; docs/mcp-coverage.md reset
+1. one database of your own, and three logins: the owner, the API's (reads only what is served), the app's definitions
+  ok   database ironing, logins iron_owner, iron_api, iron_app
+2. the organization (needs the server key: there is no MCP tool for it)
+  ok   POST /minimal/system/api/v1/org -> 201  {"org_id": "ironing", "note":"please keep this ID saved"}
+3. the project registers the database with iron_api, while the database is still empty; then the space
+  ok   POST /minimal/system/api/v1/project (marketplace) -> 201  {"org_id":"ironing", "project_id":"marketplace"}
+  ok   POST /minimal/system/api/v1/space -> 201  [{"name":"Dev","owner_id":"ironing-admin","project_id":"marketplace","space_id":"dev"}]
+4. MCP on for the space (server key), the builder's token, a session, and the tool list
+  ok   PATCH /minimal/system/api/v1/space/mcp (marketplace) -> 200  {"org_id": "ironing", "project_id": "marketplace", "space_id": "dev", "mcp_enabled": true}
+  ok   POST /minimal/system/api/v1/access/token (builder, marketplace) -> 201  {"access_token":"<token>","created_at":"2026-12-07T13:39:14Z","description":"The chain builder, marketplace project","expires_at":"2026-12-14T13:39:14Z","issued_by":null,"key_type"
+  ok   start_ai_session (builder, marketplace)
+  ok   tools/list: 116 tools -> .state/mcp_tools.json
+5. the schema, the sample rows and the grants, in plain SQL, as the owner
+  ok   the seed: 4 customers, 3 providers, 7 orders, 1 payments
+6. tell Minimal about exactly what is served: three tables, indexed one by one over MCP
+  ok   index_project_table (settings)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   index_project_table (customers)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   index_project_table (providers)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+7. the first table serves
+  ok   GET .../settings?ps=1&pg=0 (the settings serve) -> 200  [{"currency":"","default_price_per_piece":10.00,"default_radius_km":3.0,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_pie
+  ok   the answer has: "timezone":"UTC"
+8. what is not opened is not served: orders, payments and reminders answer 403, fully locked
+  ok   GET .../orders (auto-catalogued, fully locked) -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/status)
+  ok   the answer has: locked for read for every caller
+  ok   GET .../payments (auto-catalogued, fully locked) -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/status)
+  ok   the answer has: locked for read for every caller
+  ok   GET .../reminders (auto-catalogued, fully locked) -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/status)
+  ok   the answer has: locked for read for every caller
+  ok   GET .../no_such_table (not a real table) -> 412  {"code":412,"status":"Precondition Failed","message":"unable to get table info","details":"no table, view, or materialized view named \"no_such_table\" found in schema \"ironing\""
+  ok   the answer has: no table, view, or materialized view
+  ok   the hidden tables stay fully locked: hidden tables mask 4095
+9. change the schema later: a new column answers 417 until that one table is re-indexed
+  ok   GET .../settings?fc=id,note before the re-index -> 417  {"code":417,"status":"Expectation Failed","message":"unable to perform select","details":"a valid SQL statement could not be formed reason: unknown column \"note\""}
+  ok   the answer has: unknown column
+  ok   index_project_table (settings, again)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "refreshed", "lock_mask": 4091, "org_id": "ir
+  ok   GET .../settings?fc=id,note after the re-index -> 200  [{"id":1,"note":null}]
+  ok   index_project_table (settings, column gone)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "refreshed", "lock_mask": 4091, "org_id": "ir
+  ok   GET .../settings after dropping the column and re-indexing -> 200  [{"currency":"","default_price_per_piece":10.00,"default_radius_km":3.0,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_pie
+all checks passed
+
+== Chapter 3 - Serve ==
+1. read the providers as the administrator: the five headers say who is calling
+  ok   GET .../providers?ps=3&pg=0&oy=id.as -> 200  [{"accepting":true,"closes_at":null,"created_at":"2026-12-07T13:39:15.600157Z","id":"paul","kind":"shop","lat":12.95,"lng":77.59,"max_active_jobs":null,"min_pieces":null,"name":"Pa
+  ok   the answer has: "name":"Pia Press"
+2. paging is mandatory
+  ok   page 0 of 3 -> 200  [{"id":"cara"},{"id":"carl"},{"id":"cleo"}]
+  ok   page 0 ids: cara carl cleo
+  ok   page 1 of 3 -> 200  [{"id":"cody"}]
+  ok   page 1 ids: cody
+  ok   page past the data -> 200  []
+  ok   page 2: []
+  ok   GET .../customers without paging -> 406  {"code":406,"status":"Not Acceptable","message":"GET request must use PAGINATION ","details":"pagination is done with 'ps' (page size) and 'pg' (page number) keywords e.g. ps=10\u0
+  ok   the answer has: must use PAGINATION
+3. choose columns, order and filter
+  ok   GET the shops, last id first -> 200  [{"id":"priya","name":"Priya Pressing"},{"id":"paul","name":"Paul \u0026 Sons"}]
+  ok   the shops: priya paul
+4. the same rows in four formats
+  ok   as csv -> 200  id,name paul,Paul & Sons pia,Pia Press 
+  ok   the answer has: name
+  ok   as json -> 200  [{"id":"paul","name":"Paul \u0026 Sons"},{"id":"pia","name":"Pia Press"}]
+  ok   the answer has: "id":"paul"
+  ok   as xml -> 200  <?xml version="1.0" encoding="UTF-8"?><rows><row><id>paul</id><name>Paul &amp; Sons</name></row><row><id>pia</id><name>Pia Press</name></row></rows>
+  ok   the answer has: <rows><row>
+  ok   as yaml -> 200  - id: paul   name: Paul & Sons - id: pia   name: Pia Press 
+  ok   the answer has: id: paul
+5. a write is refused on a fresh table: only the direct read is open
+  ok   POST .../providers as cara (a customer) -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for create for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/statu
+  ok   the answer has: locked for create for every caller
+6. a single token instead of the five headers (read-only, minted by its owner)
+  ok   POST .../access/token (cara, read-only) -> 201  {"access_token":"<token>","created_at":"2026-12-07T13:39:19Z","description":"Cara, the app","expires_at":"2026-12-14T13:39:19Z","issued_by":null,"key_type":"-r--","name":"cara-app"
+  ok   GET .../providers with the token only -> 200  [{"id":"paul"},{"id":"pia"},{"id":"priya"}]
+  ok   the token's rows: paul pia priya
+  ok   POST .../providers with the read-only token -> 401  {"code":401,"data":"this token's key_type does not permit this HTTP method","message":"access token is not valid for this request"}
+  ok   the answer has: key_type
+all checks passed
+
+== Chapter 4 - Govern ==
+1. before any rule: a served object with no template is open to any role's direct read
+  ok   GET .../customers as cody -> 200  [{"id":"cara"},{"id":"carl"},{"id":"cleo"},{"id":"cody"}]
+  ok   cody sees in customers: cara carl cleo cody
+2. the four audience views, indexed one by one over MCP
+  ok   index_project_table (providers_near_me)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   index_project_table (open_requests)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   index_project_table (my_orders)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   index_project_table (provider_jobs)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+3. the role gate: one template per audience (an empty list means nobody)
+  ok   create_permission_template (settings-all)  {"isError": false, "result": {"name": "settings-all", "org_id": "ironing", "project_id": "marketplace", "template_id": "01M98BNYYHGZAEKKXCHP28HVBV"}}
+  ok   create_permission_template (customer-doors)  {"isError": false, "result": {"name": "customer-doors", "org_id": "ironing", "project_id": "marketplace", "template_id": "01M98BNZ1EY76Q1ZW1BES99J0R"}
+  ok   create_permission_template (provider-doors)  {"isError": false, "result": {"name": "provider-doors", "org_id": "ironing", "project_id": "marketplace", "template_id": "01M98BNZ4AEJ8VVZSE1X88S0S1"}
+  ok   create_permission_template (none)  {"isError": false, "result": {"name": "none", "org_id": "ironing", "project_id": "marketplace", "template_id": "01M98BNZ77ESXKWKEBYHZSDE1Z"}}
+  ok   assign_table_permission (settings)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "settings", "temp
+  ok   assign_table_permission (customers)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "customers", "tem
+  ok   assign_table_permission (providers_near_me)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "providers_near_m
+  ok   assign_table_permission (my_orders)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "my_orders", "tem
+  ok   assign_table_permission (providers)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "providers", "tem
+  ok   assign_table_permission (open_requests)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "open_requests", 
+  ok   assign_table_permission (provider_jobs)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "provider_jobs", 
+  ok   assign_table_permission (orders)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "orders", "templa
+  ok   assign_table_permission (payments)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "payments", "temp
+  ok   assign_table_permission (reminders)  {"isError": false, "result": {"org_id": "ironing", "project_id": "marketplace", "db_type": "postgres", "schema": "ironing", "table": "reminders", "tem
+4. table governance: only the direct read is open on every served object
+  ok   set_table_lock_mask (settings)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   set_table_lock_mask (customers)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   set_table_lock_mask (providers)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   set_table_lock_mask (providers_near_me)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   set_table_lock_mask (open_requests)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   set_table_lock_mask (my_orders)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   set_table_lock_mask (provider_jobs)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+5. the rows gate, refusals first: a rule cannot follow a relation, and X-Org-Id cannot carry a scope
+  ok   set_table_rls with the column orders.customer_id is refused  {"isError": true, "result": "the API answered 400 Bad Request: {\"code\":400,\"status\":\"Bad Request\",\"message\":\"\\\"orders.customer_id\\\" cannot be used as a scope column: a scope column must be letters, digits and undersco
+  ok   the answer has: cannot be used as a scope column
+  ok   set_table_rls keyed on X-Org-Id is refused  {"isError": true, "result": "the API answered 400 Bad Request: {\"code\":400,\"status\":\"Bad Request\",\"message\":\"X-Org-Id already has a meaning on every request and cannot carry a row scope; X-User-Id, or a header of your own
+  ok   the answer has: already has a meaning on every request
+6. the six rules: one column of one object, bound to X-User-Id
+  ok   set_table_rls (customers on id)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "org_id": "ironing", "project_id": "marketplace", "rls_column_name": "id", 
+  ok   set_table_rls (providers on id)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "org_id": "ironing", "project_id": "marketplace", "rls_column_name": "id", 
+  ok   set_table_rls (providers_near_me on customer_id)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "org_id": "ironing", "project_id": "marketplace", "rls_column_name": "custo
+  ok   set_table_rls (my_orders on customer_id)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "org_id": "ironing", "project_id": "marketplace", "rls_column_name": "custo
+  ok   set_table_rls (open_requests on provider_id)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "org_id": "ironing", "project_id": "marketplace", "rls_column_name": "provi
+  ok   set_table_rls (provider_jobs on provider_id)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "org_id": "ironing", "project_id": "marketplace", "rls_column_name": "provi
+7. the same request, different rows: every audience's ids, exactly
+  ok   GET .../customers as cara -> 200  [{"id":"cara"}]
+  ok   cara sees in customers: cara
+  ok   GET .../my_orders as cara -> 200  [{"id":1},{"id":5}]
+  ok   cara sees in my_orders: 1 5
+  ok   GET .../my_orders as carl -> 200  [{"id":4},{"id":6}]
+  ok   carl sees in my_orders: 4 6
+  ok   GET .../my_orders as cleo -> 200  [{"id":2}]
+  ok   cleo sees in my_orders: 2
+  ok   GET .../my_orders as cody -> 200  [{"id":3},{"id":7}]
+  ok   cody sees in my_orders: 3 7
+  ok   GET .../providers_near_me as cara -> 200  [{"id":"paul"},{"id":"pia"}]
+  ok   cara sees in providers_near_me: paul pia
+  ok   GET .../providers_near_me as cleo -> 200  [{"id":"priya"}]
+  ok   cleo sees in providers_near_me: priya
+  ok   GET .../providers_near_me as cody -> 200  [{"id":"paul"}]
+  ok   cody sees in providers_near_me: paul
+  ok   GET .../providers as pia -> 200  [{"id":"pia"}]
+  ok   pia sees in providers: pia
+  ok   GET .../open_requests as pia -> 200  [{"id":1}]
+  ok   pia sees in open_requests: 1
+  ok   GET .../open_requests as paul -> 200  [{"id":1},{"id":3}]
+  ok   paul sees in open_requests: 1 3
+  ok   GET .../open_requests as priya -> 200  [{"id":2}]
+  ok   priya sees in open_requests: 2
+  ok   GET .../provider_jobs as pia -> 200  [{"id":5},{"id":6}]
+  ok   pia sees in provider_jobs: 5 6
+  ok   GET .../provider_jobs as paul -> 200  [{"id":4},{"id":7}]
+  ok   paul sees in provider_jobs: 4 7
+  ok   GET .../provider_jobs as priya -> 200  []
+  ok   priya sees in provider_jobs: 
+8. the broadcast gives nothing away: distance, pieces and price, no name, phone or address
+  ok   paul's open requests -> 200  [{"distance_km":2.3,"estimate":60.00,"id":1,"pickup_fee":0,"piece_count":5,"price_per_piece":12.00,"provider_id":"paul","requested_at":"2026-12-07T13:19:15.600614Z"},{"distance_km"
+  ok   the columns a provider gets before winning: distance_km estimate id pickup_fee piece_count price_per_piece provider_id requested_at
+9. every door checks the role first; raw tables are closed to all
+  ok   a customer reading open_requests -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions for this operation on this table, got [customer]"}
+  ok   the answer has: got [customer]
+  ok   a provider reading my_orders -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions for this operation on this table, got [provider]"}
+  ok   the answer has: got [provider]
+  ok   the operator reading customers -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions for this operation on this table, got [operator]"}
+  ok   the answer has: got [operator]
+  ok   the operator reading settings -> 200  [{"currency":"","default_price_per_piece":10.00,"default_radius_km":3.0,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_pie
+  ok   GET .../orders (raw table) -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/status)
+  ok   the answer has: locked for read for every caller
+10. a raw header is whatever the caller says; a token decides
+  ok   GET .../my_orders as carl -> 200  [{"id":4},{"id":6}]
+  ok   carl sees in my_orders: 4 6
+  ok   cara's token with a spoofed X-User-Id: carl -> 200  [{"id":1},{"id":5}]
+  ok   cara's token still sees her own: 1 5
+11. a verb open with no role listed is still refused
+  ok   set_table_lock_mask (settings: update open for the check)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4089, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   PUT .../settings as cara, verb open, no role listed -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions for this operation on this table, got [customer]"}
+  ok   the answer has: got [customer]
+  ok   set_table_lock_mask (settings: closed again)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4091, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+all checks passed
+
+== Chapter 5 - Logic ==
+1. guards in the database: one payment per order, one reminder per order, the winner cannot be replaced
+2. register the twelve actions of the app over MCP (the body is the YAML document itself)
+  ok   create_definition (accounts-register-customer)  {"isError": false, "result": {"definition_id": "01M98BP5XJMVYJEMEHT0ED1TTA", "final_url": "iron/mkt/accounts/register-customer", "deprecated": ["datab
+  ok   create_definition (accounts-register-provider)  {"isError": false, "result": {"definition_id": "01M98BP60DPJ5BB6K5WJWGGXAH", "final_url": "iron/mkt/accounts/register-provider", "deprecated": ["datab
+  ok   create_definition (accounts-update-customer)  {"isError": false, "result": {"definition_id": "01M98BP63DF9TK8RAHZX5990ZY", "final_url": "iron/mkt/accounts/update-customer", "deprecated": ["databas
+  ok   create_definition (accounts-update-provider)  {"isError": false, "result": {"definition_id": "01M98BP669KNS2K5ACP4KYZ77J", "final_url": "iron/mkt/accounts/update-provider", "deprecated": ["databas
+  ok   create_definition (settings-update)  {"isError": false, "result": {"definition_id": "01M98BP6984RYWWXBMJQCV5NH0", "final_url": "iron/mkt/settings/update", "deprecated": ["database.ssl_mod
+  ok   create_definition (orders-request)  {"isError": false, "result": {"definition_id": "01M98BP6C7SD18WA3BVVDRNMYN", "final_url": "iron/mkt/orders/request", "deprecated": ["database.ssl_mode
+  ok   create_definition (orders-accept)  {"isError": false, "result": {"definition_id": "01M98BP6F2PN6PP3WP0MEZ7KJW", "final_url": "iron/mkt/orders/accept", "deprecated": ["database.ssl_mode"
+  ok   create_definition (orders-pickup)  {"isError": false, "result": {"definition_id": "01M98BP6HX16CZ5VTRT66M8PX2", "final_url": "iron/mkt/orders/pickup", "deprecated": ["database.ssl_mode"
+  ok   create_definition (orders-pressed)  {"isError": false, "result": {"definition_id": "01M98BP6MTSNQCTWJWJ6W5TBC3", "final_url": "iron/mkt/orders/pressed", "deprecated": ["database.ssl_mode
+  ok   create_definition (orders-deliver)  {"isError": false, "result": {"definition_id": "01M98BP6QVBG02QPQ1Y5K9NPD7", "final_url": "iron/mkt/orders/deliver", "deprecated": ["database.ssl_mode
+  ok   create_definition (orders-confirm)  {"isError": false, "result": {"definition_id": "01M98BP6TN9C6SY4J4GF2MNM24", "final_url": "iron/mkt/orders/confirm", "deprecated": ["database.ssl_mode
+  ok   create_definition (payments-record)  {"isError": false, "result": {"definition_id": "01M98BP6XJK0DVY62FDFFHB4ZV", "final_url": "iron/mkt/payments/record", "deprecated": ["database.ssl_mod
+3. sign up: a new customer and a new provider, 2.2 km apart
+  ok   register-customer as chad (the body also claims to be cara) -> 201  [{"address":"9 North Road","id":"chad","lat":13.1,"lng":77.59,"name":"Chad","phone":"+00 90000 00009"}]
+  ok   the account belongs to the caller, not the body: chad Chad
+  ok   register-customer again -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: already registered\nstack traceback:\n\
+  ok   the answer has: already registered
+  ok   register-provider with a radius above the platform maximum -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: already registered, or radius too large
+  ok   register-provider as pete -> 201  [{"id":"pete","kind":"ironman","name":"Pete Presses","price_per_piece":null,"radius_km":3}]
+  ok   a latitude near the pole, refused by the database -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"ERROR: new row for relation \"customers\" violates check constraint \"customers_lat_check\" (S
+  ok   the answer has: customers_lat_check
+4. ask for a pickup: pieces and the most you will pay; fee and address come from the database
+  ok   orders/request as chad (the body also sends a fee, another customer and a location) -> 201  [{"order_id":8,"pickup_fee":0,"piece_count":5,"price_cap":15,"status":"requested"}]
+  ok   owner, fee and address on the order: chad 0.00 9 North Road
+  ok   zero pieces -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: register first, pieces or price out of 
+  ok   more pieces than the platform allows -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: register first, pieces or price out of 
+  ok   a price cap below the platform minimum -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: register first, pieces or price out of 
+  ok   a caller who never signed up -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: register first, pieces or price out of 
+  ok   the refused calls wrote nothing: 8
+  ok   a second open order -> 201  [{"order_id":9,"pickup_fee":0,"piece_count":3,"price_cap":15,"status":"requested"}]
+  ok   a third open order -> 201  [{"order_id":10,"pickup_fee":0,"piece_count":2,"price_cap":15,"status":"requested"}]
+  ok   a fourth (the platform limit is 3) -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: register first, pieces or price out of 
+  ok   the answer has: too many open orders
+5. who is offered it: inside the radius, within the price cap, switched on and open
+  ok   pete is offered chad's three: 8 9 10
+  ok   pia, far outside her radius, accepts -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: already taken, or you cannot take it no
+  ok   pete raises his price to 25 -> 201  [{"accepting":true,"closes_at":null,"created_at":"2026-12-07T13:39:30.08513Z","id":"pete","kind":"ironman","lat":13.12,"lng":77.59,"max_active_jobs":null,"min_pieces":null,"name":"
+  ok   offered at 25 against a cap of 15: 
+  ok   accept above the customer's cap -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: already taken, or you cannot take it no
+  ok   pete back to the default price, switched off -> 201  [{"accepting":false,"closes_at":null,"created_at":"2026-12-07T13:39:30.08513Z","id":"pete","kind":"ironman","lat":13.12,"lng":77.59,"max_active_jobs":null,"min_pieces":null,"name":
+  ok   offered while switched off: 
+  ok   pete opens only later today -> 201  [{"accepting":true,"closes_at":"16:39","created_at":"2026-12-07T13:39:30.08513Z","id":"pete","kind":"ironman","lat":13.12,"lng":77.59,"max_active_jobs":null,"min_pieces":null,"name
+  ok   offered while closed: 
+  ok   pete open at all hours again -> 201  [{"accepting":true,"closes_at":null,"created_at":"2026-12-07T13:39:30.08513Z","id":"pete","kind":"ironman","lat":13.12,"lng":77.59,"max_active_jobs":null,"min_pieces":null,"name":"
+  ok   offered again: 8 9 10
+6. the platform's limits win over anything a provider stored, from the next call on
+  ok   the operator lowers the maximum radius to 2 km -> 201  [{"currency":"","default_price_per_piece":10,"default_radius_km":3,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_piece":3
+  ok   pete stored 3 km; offered 2.2 km away: 
+  ok   accept beyond the platform radius -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: already taken, or you cannot take it no
+  ok   maximum radius back to 20 -> 201  [{"currency":"","default_price_per_piece":10,"default_radius_km":3,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_piece":3
+  ok   an unknown time zone -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: unknown time zone\nstack traceback:\n\t
+  ok   the answer has: unknown time zone
+  ok   a minimum above the maximum, refused by the database -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"ERROR: new row for relation \"settings\" violates check constraint \"settings_check1\" (SQLSTA
+  ok   the answer has: violates check constraint
+7. distances are coarse on purpose: moving inside a 1 km cell changes nothing
+  ok   chad moves 40 metres -> 201  [{"address":"9 North Road","id":"chad","lat":13.1004,"lng":77.59,"name":"Chad","phone":"+00 90000 00009"}]
+  ok   providers near chad, unchanged: [{"distance_km":2.3,"id":"pete","price_per_piece":10.00}]
+8. one provider takes it; the price is theirs, the address appears now
+  ok   pete accepts order 8 (the body sends a price of 1) -> 201  [{"address":"9 North Road","customer_name":"Chad","customer_phone":"+00 90000 00009","due_at":"2026-12-08T13:39:35.621841Z","order_id":8,"piece_count":5,"price_per_piece":10,"statu
+  ok   the answer has: "address":"9 North Road"
+  ok   status, winner, agreed price: accepted pete 10.00
+  ok   accept the same order again -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: already taken, or you cannot take it no
+  ok   the answer has: already taken
+  ok   the operator lowers the job limit to 1 -> 201  [{"currency":"","default_price_per_piece":10,"default_radius_km":3,"id":1,"max_active_jobs_per_provider":1,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_piece":3
+  ok   pete stores a limit of 99 -> 201  [{"accepting":true,"closes_at":null,"created_at":"2026-12-07T13:39:30.08513Z","id":"pete","kind":"ironman","lat":13.12,"lng":77.59,"max_active_jobs":99,"min_pieces":null,"name":"Pe
+  ok   pete holds one job: offered nothing, whatever he stored: 
+  ok   limit back to 5, default price up to 11 -> 201  [{"currency":"","default_price_per_piece":11,"default_radius_km":3,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_piece":3
+  ok   pete is offered the other two again: 9 10
+  ok   the accepted order keeps its price: 10.00
+  ok   default price back to 10 -> 201  [{"currency":"","default_price_per_piece":10,"default_radius_km":3,"id":1,"max_active_jobs_per_provider":5,"max_open_orders_per_customer":3,"max_pieces":200,"max_price_per_piece":3
+9. all or nothing: a failing later step undoes the claim (a what-if copy of accept with one bad step)
+  ok   create_definition (orders/accept-whatif)  {"isError": false, "result": {"definition_id": "01M98BPEZHA1CFC1BX1QMHG9RC", "final_url": "iron/mkt/orders/accept-whatif", "deprecated": ["database.ss
+  ok   accept, then a later step fails -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"boom\": run failed (runtime): boom.lua:1: a later step failed\nstack traceback:\n\t
+  ok   the answer has: a later step failed
+  ok   order 9 afterwards (the claim was rolled back): requested -
+  ok   delete the what-if (admin) -> 200  {"rows_affected": 1}
+10. the steps in order, each by the right person, with counts that must match
+  ok   press before pickup -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: not your order, or not picked up\nstack
+  ok   pickup by a provider who did not win -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: not your order, not in the accepted ste
+  ok   pickup: the count at the door is 6 -> 201  [{"delivered_count":null,"order_id":8,"picked_up_count":6,"received_count":null,"status":"picked_up"}]
+  ok   pressed -> 201  [{"delivered_count":null,"order_id":8,"picked_up_count":6,"received_count":null,"status":"pressed"}]
+  ok   record cash before the customer confirms -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: not completed, not yours, or already pa
+  ok   deliver 5 of 6 -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: the count does not match the pickup, or
+  ok   the answer has: does not match
+  ok   deliver 6 of 6 -> 201  [{"delivered_count":6,"order_id":8,"picked_up_count":6,"received_count":null,"status":"delivered"}]
+  ok   another customer confirms -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: the count does not match, or not your d
+  ok   the customer counts 5 -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: the count does not match, or not your d
+  ok   the customer counts 6 and confirms -> 201  [{"delivered_count":6,"order_id":8,"picked_up_count":6,"received_count":6,"status":"completed"}]
+  ok   the answer has: "status":"completed"
+11. the ledger: one payment, the amount computed here
+  ok   record cash (the body sends amount 1) -> 201  [{"amount":60,"method":"cash","order_id":8,"payment_id":2}]
+  ok   the answer has: "amount":60,
+  ok   record cash again -> 424  {"code":424,"status":"Failed Dependency","message":"could not execute URI","details":"lua step \"check\": run failed (runtime): check.lua:2: not completed, not yours, or already pa
+  ok   the answer has: already paid
+  ok   payments for order 8: 1 60.00
+12. the wrong role cannot call it
+  ok   a customer calls accept -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions: required [provider], got [customer]"}
+  ok   a provider calls settings/update -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions: required [operator], got [provider]"}
+  ok   a provider calls confirm -> 403  {"code":403,"status":"Forbidden","message":"insufficient permissions: required [customer], got [provider]"}
+13. the database holds the line on its own, and the app's login can do little else
+  ok   the answer has: an order keeps the provider who won it
+  ok   the answer has: received_matches_pickup
+  ok   the answer has: permission denied for table orders
+  ok   the answer has: permission denied for table reminders
+14. the races: many callers at the same instant, exactly one winner (scripts/race.py)
+accept: 10 of 10 rounds had exactly one winner
+limit: 10 of 10 rounds had exactly one winner
+request: 10 of 10 rounds had exactly one winner
+pay: 10 of 10 rounds had exactly one winner
+  ok   accept: 10 of 10 rounds had exactly one winner
+  ok   limit: 10 of 10 rounds had exactly one winner
+  ok   request: 10 of 10 rounds had exactly one winner
+  ok   pay: 10 of 10 rounds had exactly one winner
+all checks passed
+
+== Chapter 6 - Agents ==
+1. the MCP listener has its own port; its health check needs no credential
+  ok   GET /minimal/mcp/ops/v1/health -> 200  {"listener":"mcp","status":"ok"}
+  ok   the answer has: "listener":"mcp"
+2. the agent's limit is its database login: two read-only views, and a login that can only add a reminder
+NOTICE:  policy "orders_visible" for relation "orders" does not exist, skipping
+NOTICE:  trigger "trg_reminder_overdue_only" for relation "public.reminders" does not exist, skipping
+  ok   the answer has: (1 row)
+  ok   the answer has: permission denied for table customers
+  ok   the answer has: permission denied for view agent_reminders
+  ok   the answer has: a reminder is only for an overdue, undelivered order
+  ok   the answer has: permission denied for table orders
+  ok   the answer has: permission denied for table orders
+   row security: order 6 is not overdue, so the action login does not see it
+  ok   the answer has: beyond=0
+  ok   the answer has: permission denied for table reminders
+   a temporary table named orders does not stand in for the real one inside the trigger:
+  ok   the answer has: a reminder is only for an overdue, undelivered order
+3. a project of its own, registered with the narrow login (the agent's role joins the read list only: enough for its calls to be recorded, not enough to add definitions or templates)
+  ok   POST /minimal/system/api/v1/project (reminders) -> 201  {"org_id":"ironing", "project_id":"reminders"}
+  ok   POST /minimal/system/api/v1/space (reminders) -> 201  [{"name":"Dev","owner_id":"ironing-admin","project_id":"reminders","space_id":"dev"}]
+  ok   PATCH /minimal/system/api/v1/space/mcp (reminders) -> 200  {"org_id": "ironing", "project_id": "reminders", "space_id": "dev", "mcp_enabled": true}
+   creating the project catalogues the database; wait until every table is known, the login sees almost none of them
+  ok   the reminders project catalogues the database: 6 objects, all 6 tables among them
+4. the builder's reminders token and a session, then index the two agent views over MCP
+  ok   POST /minimal/system/api/v1/access/token (builder, reminders) -> 201  {"access_token":"<token>","created_at":"2026-12-07T13:39:57Z","description":"The chain builder, reminders project","expires_at":"2026-12-14T13:39:57Z","issued_by":null,"key_type":"
+  ok   start_ai_session (builder, reminders)
+  ok   index_project_table (agent_overdue_orders)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   the answer has: "table_type": "VIEW"
+  ok   index_project_table (agent_reminders)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "engine_type": "", "indexed": "created", "lock_mask": 4091, "org_id": "iron
+  ok   the answer has: "table_type": "VIEW"
+5. its governance: the two views are read by its role over MCP (an MCP read also needs the direct read verb open, and the template names nobody for direct); every other object is closed
+  ok   create_permission_template (agent-read)  {"isError": false, "result": {"name": "agent-read", "org_id": "ironing", "project_id": "reminders", "template_id": "01M98BQ3CV2BEB40PQE67E4MM7"}}
+  ok   create_permission_template (agent-none)  {"isError": false, "result": {"name": "agent-none", "org_id": "ironing", "project_id": "reminders", "template_id": "01M98BQ3FZGND1ZM2KNDRZQ9BV"}}
+  ok   assign_table_permission (agent_overdue_orders)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "agent_overdue_orde
+  ok   set_table_lock_mask (agent_overdue_orders: direct read + mcp read open)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4027, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   assign_table_permission (agent_reminders)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "agent_reminders", 
+  ok   set_table_lock_mask (agent_reminders: direct read + mcp read open)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4027, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+   objects to close in the reminders project: customers orders payments providers reminders settings
+  ok   assign_table_permission (customers: none)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "customers", "templ
+  ok   set_table_lock_mask (customers: closed)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4095, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   assign_table_permission (orders: none)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "orders", "template
+  ok   set_table_lock_mask (orders: closed)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4095, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   assign_table_permission (payments: none)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "payments", "templa
+  ok   set_table_lock_mask (payments: closed)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4095, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   assign_table_permission (providers: none)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "providers", "templ
+  ok   set_table_lock_mask (providers: closed)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4095, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   assign_table_permission (reminders: none)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "reminders", "templ
+  ok   set_table_lock_mask (reminders: closed)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4095, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+  ok   assign_table_permission (settings: none)  {"isError": false, "result": {"org_id": "ironing", "project_id": "reminders", "db_type": "postgres", "schema": "ironing", "table": "settings", "templa
+  ok   set_table_lock_mask (settings: closed)  {"isError": false, "result": {"db_name": "ironing", "db_type": "postgres", "lock_mask": 4095, "m2m_create_locked": true, "m2m_delete_locked": true, "m
+6. the agent's token: the agent channel, only the role it needs - and, new on 0.69.2, key_type gates each tool's verb (reads need r, so the working key is cr--) and its user id carries no mcp: prefix
+  ok   POST /minimal/system/api/v1/access/token (reminder-agent, cr--, unprefixed user id) -> 201  {"access_token":"<token>","created_at":"2026-12-07T13:40:00Z","description":"Reads overdue orders and records one reminder per order","expires_at":"2026-12-14T13:40:00Z","issued_by
+  ok   the answer has: "owner_id":"iron-reminder"
+7. the standing session: a tools/call with no session id works; start_ai_session still groups calls for the audit trail
+  ok   meta_list_tables with NO X-Session-Id (standing session)  {"isError": false, "result": ["orders", "agent_overdue_orders", "reminders", "agent_reminders", "payments", "customers", "settings", "providers"]}
+8. take the agent's role out of the project's read list and recording stops; put it back
+  ok   PUT /minimal/system/api/v1/project (reminder-agent out of the lists) -> 200  {"org_id":"ironing", "project_id":"reminders"}
+  {"isError": true, "result": "the session API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"caller does not hold a role permitted to write sessions in this project\"}"}
+  ok   the answer has: caller does not hold a role permitted
+   a bare tools/call with the role out of the lists: {"isError": true, "result": "recording this call failed and nothing was executed: the conversation API answered 403: {\"code\":403,\"status\":\"Forbidden\",\"me
+  ok   PUT /minimal/system/api/v1/project (reminder-agent back in the lists) -> 200  {"org_id":"ironing", "project_id":"reminders"}
+9. a governed action: the reminder is a definition in the agent's project. Its mcp block names the agent's role, the overdue rule is in its SQL, and it runs with the iron_agent_act login
+  ok   create_definition (reminders/record)  {"isError": false, "result": {"definition_id": "01M98BQ6BSEYQGCEXA0WGVHHJ1", "final_url": "iron/rmd/reminders/record", "deprecated": ["database.ssl_mo
+  ok   the answer has: "final_url": "iron/rmd/reminders/record"
+10. the agent starts its own session, looks around, and reads its two views
+  ok   start_ai_session (reminder-agent)
+  ok   meta_list_tables  {"isError": false, "result": ["agent_overdue_orders", "payments", "agent_reminders", "customers", "providers", "reminders", "orders", "settings"]}
+  ok   auto_read_rows (agent_overdue_orders)  {"isError": false, "result": [{"due_at": "2026-12-07T07:39:15.60157Z", "hours_overdue": 6.0, "id": 4, "provider_id": "paul", "reminded": false, "statu
+  ok   the answer has: "reminded": false
+  ok   auto_read_rows (agent_reminders)  {"isError": false, "result": []}
+   the tables behind them are not for it
+  ok   auto_read_rows (orders, a raw table) is refused  {"isError": true, "result": "the API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/projec
+  ok   the answer has: locked for read for every caller
+  ok   auto_read_rows (customers) is refused  {"isError": true, "result": "the API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/projec
+11. one reminder per overdue order; an order not yet due is refused; a second reminder is refused
+  ok   call_api (remind order 4, overdue)  {"isError": false, "result": [{"order_id": 4, "recorded_by": "iron-reminder", "reminder_id": 3}]}
+  ok   the answer has: "recorded_by": "iron-reminder"
+  ok   the reminder on order 4: iron-reminder
+  ok   call_api (remind order 6, not due yet) is refused  {"isError": true, "result": "the API answered 424 Failed Dependency: {\"code\":424,\"status\":\"Failed Dependency\",\"message\":\"could not execute URI\",\"details\":\"lua step \\\"check\\\": run failed (runtime): check.lua:2: rem
+  ok   the answer has: reminder refused
+  ok   reminders written for order 6: 0
+  ok   call_api (remind order 4 again) is refused  {"isError": true, "result": "the API answered 424 Failed Dependency: {\"code\":424,\"status\":\"Failed Dependency\",\"message\":\"could not execute URI\",\"details\":\"lua step \\\"check\\\": run failed (runtime): check.lua:2: rem
+  ok   the answer has: reminder refused
+  ok   call_api (remind order 7, the other overdue one)  {"isError": false, "result": [{"order_id": 7, "recorded_by": "iron-reminder", "reminder_id": 5}]}
+  ok   orders with a reminder: 4 7
+12. it cannot edit anything directly: update is not in its cr-- key
+  ok   auto_update_rows (agent_reminders) is refused  {"isError": true, "result": "the API answered 401 Unauthorized: {\"code\":401,\"data\":\"this token's key_type does not permit this HTTP method\",\"message\":\"access token is not valid for this request\"}"}
+  ok   the answer has: key_type does not permit
+  ok   auto_update_rows (orders) is refused  {"isError": true, "result": "the API answered 401 Unauthorized: {\"code\":401,\"data\":\"this token's key_type does not permit this HTTP method\",\"message\":\"access token is not valid for this request\"}"}
+  ok   the answer has: key_type does not permit
+13. its role is not in the write list, so it cannot add anything; its cr-- key cannot update anything, and cannot be widened
+  ok   create_access_token (a broader key than the caller's own) is refused  {"isError": true, "result": "the API answered 400 Bad Request: {\"code\":400,\"status\":\"Bad Request\",\"message\":\"invalid access token request\",\"details\":\"key_type may not grant a letter the presenting token lacks\"}"}
+  ok   the answer has: key_type may not grant a letter the presenting token lacks
+  ok   create_permission_template (the agent's own) is refused  {"isError": true, "result": "the API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"caller does not hold a role permitted to manage this project's permission templates\"}"}
+  ok   the answer has: not hold a role permitted
+  ok   create_definition (the agent registers a query of its own) is refused  {"isError": true, "result": "the API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"caller does not hold a role permitted to create definitions in this project\"}"}
+  ok   the answer has: not hold a role permitted to create definitions
+  ok   assign_table_permission (the agent assigns the read template to a raw table) is refused  {"isError": true, "result": "the API answered 401 Unauthorized: {\"code\":401,\"data\":\"this token's key_type does not permit this HTTP method\",\"message\":\"access token is not valid for this request\"}"}
+  ok   the answer has: key_type does not permit
+  ok   set_table_lock_mask (the agent opens its own update verb) is refused  {"isError": true, "result": "the API answered 401 Unauthorized: {\"code\":401,\"data\":\"this token's key_type does not permit this HTTP method\",\"message\":\"access token is not valid for this request\"}"}
+  ok   the answer has: key_type does not permit
+  ok   the reminders are unchanged: 2
+14. the definition is closed to the agent too: it cannot export it (so no database password) or rewrite it, and even a rule-free YAML cannot act outside the database's rule
+  ok   get_definition does not show the reminder login's password
+  ok   export_definition (the one tool that returns the password) is refused  {"isError": true, "result": "the API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"caller does not hold a role permitted to export definitions in this project\"}"}
+  ok   the answer has: not hold a role permitted to export definitions
+  ok   update_definition (the agent rewrites the overdue rule out - refused by its key now) is refused  {"isError": true, "result": "the API answered 401 Unauthorized: {\"code\":401,\"data\":\"this token's key_type does not permit this HTTP method\",\"message\":\"access token is not valid for this request\"}"}
+  ok   the answer has: key_type does not permit
+   even a YAML without the rule cannot act outside the database: the builder registers the rule-free variant, and the trigger still refuses
+  ok   update_definition (the rule-free variant, by the builder, as a what-if)  {"isError": false, "result": {"deprecated": ["database.ssl_mode", "database.timeout_secs", "database.idle_timeout_secs", "database.max_open_connection
+  ok   call_api (remind order 6, not due - row security holds whatever the YAML says) is refused  {"isError": true, "result": "the API answered 424 Failed Dependency: {\"code\":424,\"status\":\"Failed Dependency\",\"message\":\"could not execute URI\",\"details\":\"lua step \\\"check\\\": run failed (runtime): check.lua:2: rem
+  ok   the answer has: reminder refused
+  ok   reminders written for order 6: 0
+   the builder puts the definition back
+  ok   update_definition (reminders/record, as registered)  {"isError": false, "result": {"deprecated": ["database.ssl_mode", "database.timeout_secs", "database.idle_timeout_secs", "database.max_open_connection
+15. the reminder is claimed first, so two reminders for one order at the same instant cannot both go through (scripts/race.py remind)
+remind round 1
+   rea      201  won
+   ria      424  reminder refused: not overdue, or already reminded
+   -> ok: calls that won 1, rows in the database 1
+   ...
+remind: 10 of 10 rounds had exactly one winner
+  ok   10 of 10 rounds had exactly one reminder
+all checks passed
+
+== Experiment - the same races without the guard ==
+1. switch the database's guards off, then register the four unguarded definitions
+  ok   create_definition (orders-accept-unguarded)  {"isError": false, "result": {"definition_id": "01M98BQD0GNW1R77Y45H2137KB", "final_url": "iron/mkt/orders/accept-unguarded", "deprecated": ["database
+  ok   create_definition (orders-request-unguarded)  {"isError": false, "result": {"definition_id": "01M98BQD4E0WV2YK4W6FPH67NQ", "final_url": "iron/mkt/orders/request-unguarded", "deprecated": ["databas
+  ok   create_definition (payments-record-unguarded)  {"isError": false, "result": {"definition_id": "01M98BQD8A9S0Z2WJR37WAA1T9", "final_url": "iron/mkt/payments/record-unguarded", "deprecated": ["databa
+  ok   create_definition (reminders-record-unguarded)  {"isError": false, "result": {"definition_id": "01M98BQDC9Z0J844SYVGK4E6C4", "final_url": "iron/rmd/reminders/record-unguarded", "deprecated": ["datab
+2. run the same five races against them: now a double win must appear
+  ok   accept: 10 of 10 rounds had more than one winner (the race can catch it)
+  ok   limit: 10 of 10 rounds had more than one winner (the race can catch it)
+  ok   request: 10 of 10 rounds had more than one winner (the race can catch it)
+  ok   pay: 10 of 10 rounds had more than one winner (the race can catch it)
+  ok   remind: 10 of 10 rounds had more than one winner (the race can catch it)
+3. delete the experiment's definitions and rows, put every guard back, and prove it
+  ok   unique indexes back: 2
+  ok   triggers enabled: 2
+  ok   the answer has: a reminder is only for an overdue, undelivered order
+  ok   the unguarded accept is gone: gone
+all checks passed
+
+== Chapter 9 - Go live ==
+1. every table and view, in both projects: which template, and which verbs are open on which channel
+  ok   GET .../project/table/permission/all (marketplace) -> 200  [{"db_name":"ironing","db_type":"postgres","lock_mask":4091,"m2m_create_locked":true,"m2m_delete_locked":true,"m2m_fully_locked":true,"m2m_locked_ops":"create,read,update,delete","
+   marketplace          template             direct: locked         agent: locked          machine: locked
+   customers            customer-doors       create,update,delete   create,read,update,delete create,read,update,delete
+   my_orders            customer-doors       create,update,delete   create,read,update,delete create,read,update,delete
+   open_requests        provider-doors       create,update,delete   create,read,update,delete create,read,update,delete
+   orders               none                 create,read,update,delete create,read,update,delete create,read,update,delete
+   payments             none                 create,read,update,delete create,read,update,delete create,read,update,delete
+   provider_jobs        provider-doors       create,update,delete   create,read,update,delete create,read,update,delete
+   providers            provider-doors       create,update,delete   create,read,update,delete create,read,update,delete
+   providers_near_me    customer-doors       create,update,delete   create,read,update,delete create,read,update,delete
+   reminders            none                 create,read,update,delete create,read,update,delete create,read,update,delete
+   settings             settings-all         create,update,delete   create,read,update,delete create,read,update,delete
+   without a template: none
+  ok   all 10 objects of marketplace (6 auto-catalogued tables + 4 views) have a template
+  ok   GET .../project/table/permission/all (reminders) -> 200  [{"db_name":"ironing","db_type":"postgres","lock_mask":4027,"m2m_create_locked":true,"m2m_delete_locked":true,"m2m_fully_locked":true,"m2m_locked_ops":"create,read,update,delete","
+   reminders            template             direct: locked         agent: locked          machine: locked
+   agent_overdue_orders agent-read           create,update,delete   create,update,delete   create,read,update,delete
+   agent_reminders      agent-read           create,update,delete   create,update,delete   create,read,update,delete
+   customers            agent-none           create,read,update,delete create,read,update,delete create,read,update,delete
+   orders               agent-none           create,read,update,delete create,read,update,delete create,read,update,delete
+   payments             agent-none           create,read,update,delete create,read,update,delete create,read,update,delete
+   providers            agent-none           create,read,update,delete create,read,update,delete create,read,update,delete
+   reminders            agent-none           create,read,update,delete create,read,update,delete create,read,update,delete
+   settings             agent-none           create,read,update,delete create,read,update,delete create,read,update,delete
+   without a template: none
+  ok   all 8 objects of reminders (6 auto-catalogued tables + 2 agent views) have a template
+2. the objects that hold one person's rows are row-scoped (marketplace)
+  ok   GET .../project/table/rls (customers) -> 200  {"db_name":"ironing","db_type":"postgres","org_id":"ironing","project_id":"marketplace","rls_column_name":"id","rls_header_key":"X-User-Id","table_name":"customers","updated_at":"2
+  ok   the answer has: "rls_column_name":"id"
+  ok   GET .../project/table/rls (providers) -> 200  {"db_name":"ironing","db_type":"postgres","org_id":"ironing","project_id":"marketplace","rls_column_name":"id","rls_header_key":"X-User-Id","table_name":"providers","updated_at":"2
+  ok   the answer has: "rls_column_name":"id"
+  ok   GET .../project/table/rls (providers_near_me) -> 200  {"db_name":"ironing","db_type":"postgres","org_id":"ironing","project_id":"marketplace","rls_column_name":"customer_id","rls_header_key":"X-User-Id","table_name":"providers_near_me
+  ok   the answer has: "rls_column_name":"customer_id"
+  ok   GET .../project/table/rls (my_orders) -> 200  {"db_name":"ironing","db_type":"postgres","org_id":"ironing","project_id":"marketplace","rls_column_name":"customer_id","rls_header_key":"X-User-Id","table_name":"my_orders","updat
+  ok   the answer has: "rls_column_name":"customer_id"
+  ok   GET .../project/table/rls (open_requests) -> 200  {"db_name":"ironing","db_type":"postgres","org_id":"ironing","project_id":"marketplace","rls_column_name":"provider_id","rls_header_key":"X-User-Id","table_name":"open_requests","u
+  ok   the answer has: "rls_column_name":"provider_id"
+  ok   GET .../project/table/rls (provider_jobs) -> 200  {"db_name":"ironing","db_type":"postgres","org_id":"ironing","project_id":"marketplace","rls_column_name":"provider_id","rls_header_key":"X-User-Id","table_name":"provider_jobs","u
+  ok   the answer has: "rls_column_name":"provider_id"
+3. the raw tables are served to nobody, in either project (0.69.2: auto-catalogued and fully locked, 403)
+  ok   GET marketplace .../orders -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/status)
+  ok   the answer has: locked for read for every caller
+  ok   GET reminders .../customers -> 403  {"code":403,"status":"Forbidden","message":"this table is locked for read for every caller; its lock status shows which (get_table_lock_status, or GET v1/project/table/lock/status)
+  ok   the answer has: locked for read for every caller
+4. the builder leaves no standing door: delete its MCP tokens (over MCP, using each project's own session), then a deleted token fails
+  ok   delete_access_token (builder, marketplace)  {"isError": false, "result": ""}
+  ok   delete_access_token (builder, reminders)  {"isError": false, "result": ""}
+  ok   the deleted marketplace builder token no longer works
+5. every live token is as narrow as its job, and expires (admin/builder gone; the agent key cr--, the customer key read-only)
+   name             owner            roles            keys   expires
+  ok   GET .../access/token/all (marketplace) -> 200  [{"created_at":"2026-12-07T13:39:19Z","description":"Cara, the app","expires_at":"2026-12-14T13:39:19Z","issued_by":null,"key_type":"-r--","last_used_at":"2026-12-07T13:39:19Z","na
+   cara-app         cara             customer         -r--   2026-12-14T13:39:19Z
+   tokens without an expiry, or holding admin or builder: none
+  ok   every live token of marketplace expires and none holds admin or builder
+  ok   GET .../access/token/all (reminders) -> 200  [{"created_at":"2026-12-07T13:40:00Z","description":"Reads overdue orders and records one reminder per order","expires_at":"2026-12-14T13:40:00Z","issued_by":null,"key_type":"cr--"
+   reminder-agent   iron-reminder    reminder-agent   cr--   2026-12-14T13:40:00Z
+   tokens without an expiry, or holding admin or builder: none
+  ok   the agent's token expires and holds no admin or builder
+6. read the audit trail instead of assuming: the MCP read is refused for the agent, so the trail is read over REST; the agent's session holds its reads, its reminders, the refused calls and every refused escalation
+  ok   read_org_audit_trail is refused over MCP (as expected)  {"isError": true, "result": "the API answered 403 Forbidden: {\"code\":403,\"status\":\"Forbidden\",\"message\":\"caller does not hold a rol
+  ok   GET /minimal/system/api/v1/audit/logs (reminders) -> 200  [{"client_ip":"172.29.0.1","created":"2026-12-07T13:40:27.719816Z","end_epoch":1796650825902115,"extended_info":null,"latency":880,"method":"GET","org_id":"ironing","project_id":"m
+   session 01M98BQ6KKEXF3R20F3YDN3329
+   GET    200 rest/meta/v1/table/list
+   GET    200 api/rest/auto/v1/iron/rmd/pg/ironing/agent_overdue_orders
+   GET    200 api/rest/auto/v1/iron/rmd/pg/ironing/agent_reminders
+   GET    403 api/rest/auto/v1/iron/rmd/pg/ironing/orders
+   GET    403 api/rest/auto/v1/iron/rmd/pg/ironing/customers
+   POST   201 api/rest/v1/iron/rmd/reminders/record
+   POST   424 api/rest/v1/iron/rmd/reminders/record
+   POST   424 api/rest/v1/iron/rmd/reminders/record
+   POST   201 api/rest/v1/iron/rmd/reminders/record
+   PUT    401 api/rest/auto/v1/iron/rmd/pg/ironing/agent_reminders
+   PUT    401 api/rest/auto/v1/iron/rmd/pg/ironing/orders
+   POST   400 system/api/v1/access/token
+   POST   403 system/api/v1/permission/template
+   POST   403 system/api/v1/permission/template
+   POST   403 rest/definition/v1
+   PUT    401 system/api/v1/project/table/permission
+   PUT    401 system/api/v1/project/table/lock
+   PUT    401 system/api/v1/project/table/lock
+   GET    200 rest/definition/v1
+   GET    403 rest/definition/v1/export
+   PUT    401 rest/definition/v1
+   POST   424 api/rest/v1/iron/rmd/reminders/record
+   missing: none
+  ok   the agent's reads, its reminders, the refused calls, and every refused escalation (key widening 400, new template/definition/export 403, lock/assign/rewrite 401) are all there, under one session
+all checks passed
+
+transcript written to docs/transcript.md

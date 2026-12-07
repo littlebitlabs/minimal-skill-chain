@@ -1,0 +1,63 @@
+# The cash ledger: the provider records that cash was received. One payment per order, and the amount is
+# computed here from the order (fee + pickup count x agreed price), never taken from the body.
+
+identifiers:
+  org_id: ironing
+  project_id: marketplace
+  feature_id: payments
+  space_id: dev
+  user_id: iron-builder
+
+permission:
+  - provider
+
+http:
+  uri: payments/record
+  method: post
+  version: "1"
+  input_type: json
+
+logic:
+  - lua: who
+    code: |
+      function min_main()
+        return { caller = input["X-User-Id"] }
+      end
+    omit: true
+  - sql: >-
+      INSERT INTO payments (order_id, amount, method, recorded_by)
+      SELECT id, pickup_fee + picked_up_count * price_per_piece, 'cash', ?:caller
+      FROM orders
+      WHERE id = ?:order_id AND provider_id = ?:caller AND status = 'completed'
+      ON CONFLICT (order_id) DO NOTHING
+      RETURNING id
+    omit: true
+  - lua: check
+    code: |
+      function min_main()
+        if #step_1 == 0 then error("not completed, not yours, or already paid") end
+        return {}
+      end
+    omit: true
+  - sql: >-
+      SELECT id AS payment_id, order_id, amount, method FROM payments WHERE order_id = ?:order_id
+
+config:
+  rollback_version: "1"
+  coalesce: false
+  cache_result: false
+
+database:
+  type: postgres
+  username: iron_app
+  password: __IRON_APP_PASSWORD__
+  name: ironing
+  ssl_mode: ""
+  timeout_secs: 30
+  idle_timeout_secs: 600
+  query_timeout_secs: 60
+  max_open_connections: 8
+  max_idle_connections: 2
+  machine:
+    - host: postgres
+      port: "5432"

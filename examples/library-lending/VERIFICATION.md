@@ -12,6 +12,8 @@ govern → logic → agent → negative-control → go-live — ended `all check
 (`scripts/99-reset.sh --yes && scripts/run-all.sh`, exit 0), then the read-only re-run (`scripts/08-verify.sh`)
 ended `all checks passed` too.
 
+Re-run on 2026-12-07 after moving the agent to the read list only (issue: a task agent had the write role).
+
 Re-run from a clean slate:
 
 ```bash
@@ -47,13 +49,13 @@ scripts/08-verify.sh                              # the read-only re-run (the "d
 | A2 | The reminder respects the overdue rule and claims first | `06-agents.sh` | overdue → 201; not due → 424 "reminder refused"; same loan again → 424; counts exact | PASS |
 | A3 | One reminder per loan; simultaneous reminders, exactly one wins | `06-agents.sh`, `race.py remind` | 10/10 rounds one reminder | PASS |
 | A4 | The negative control can fail: the unguarded reminder writes twice | `race-unguarded.sh` | guards off → 10/10 rounds two winners | PASS |
-| A5 | The agent cannot loosen its own project's rules — **DIVERGED, hardening**: on 0.62.13 it could (and only Postgres refused); on 0.69.2 the Minimal layer refuses first: widening its own key → 400 "key_type may not grant a letter the presenting token lacks", lock/assign tools → 401 key_type; a template it creates (a `c` op, allowed) changes nothing it can use | `06-agents.sh` | every escalation refused; reminders count unchanged | PASS |
-| A6 | The definition's YAML is not the bound — **DIVERGED in the middle leg**: `export_definition` still reveals the login password (unchanged: why the login is narrow); the agent's own `update_definition` is now refused 401 by key_type (on 0.62.13 it could claim and rewrite its cap); a rule-free YAML registered as a what-if is still held by the trigger ("a reminder is only for an overdue open loan"), nothing written | `06-agents.sh` | PASS |  PASS |
-| A7 | Taking the agent's role out of the project write list stops it recording at all | `06-agents.sh` | `start_ai_session` → "caller does not hold a role permitted to write sessions"; a bare call → "recording this call failed and nothing was executed" | PASS |
+| A5 | The agent cannot add to or loosen its project: its role is in the read list only, so a new template or definition → 403; widening its key → 400; lock/assign tools → 401 key_type; row security keeps its action login to open overdue loans | `06-agents.sh` | every attempt refused; reminders count unchanged; `beyond=0` | PASS |
+| A6 | The definition is closed to the agent: `export_definition` → 403 (so no database password), `update_definition` → 401; a rule-free YAML registered by the builder as a what-if is still held by row security, nothing written | `06-agents.sh` | refused as stated; 424 on the what-if | PASS |
+| A7 | Taking the agent's role out of the project read list stops it recording at all | `06-agents.sh` | `start_ai_session` → "caller does not hold a role permitted to write sessions"; a bare call → "recording this call failed and nothing was executed" | PASS |
 | A8 | **New on 0.69.2 — the standing session**: a tools/call with no `X-Session-Id` works; `start_ai_session` still groups calls for the audit trail | `06-agents.sh` | bare `meta_list_tables` → ok | PASS |
 | A9 | **New on 0.69.2 — no `mcp:` prefix**: the agent's MCP token is minted with the plain user id `lib-reminder` | `06-agents.sh` | token 201, `owner_id: lib-reminder` | PASS |
 | V1 | Every object has a template (auto-catalogued raw tables included); row scopes are present; every token is narrow and expires; the builder leaves no standing door | `09-go-live.sh` | lending 10/10 and reminders 9/9 templated; 2 rls present; builder tokens deleted and then dead; only `mia-app` (member, `-r--`) and `reminder-agent` (`cr--`) remain | PASS |
-| V2 | The audit trail holds the whole agent session — reads, reminders, refused calls, and every refused escalation — under one session id | `09-go-live.sh` | the agent's GET 200/403, POST 201/424 records, the 400 key-widening, the 201 template, the 401 lock/assign, the 401 definition rewrite, the export — all present | PASS |
+| V2 | The audit trail holds the whole agent session — reads, reminders, refused calls, and every refused escalation — under one session id | `09-go-live.sh` | the agent's GET 200/403, POST 201/424 records, the 400 key-widening, the 403 template, definition and export, the 401 lock/assign and definition rewrite — all present | PASS |
 
 ## Cannot / not as expected
 
@@ -73,10 +75,11 @@ and the findings this upgrade run turned up. The per-divergence detail is
   token lacks". With verb gating, the baseline's A5/A6 "agent loosens its own rules" no longer reproduces at
   the Minimal layer; the database login remains the final line and is still proven (triggers, grants, the
   rule-free-YAML what-if).
-- **`export_definition` still reveals the definition's login password** to any role that can call it — the
-  standing reason the action login is narrow.
-- **MCP sessions are standing** (0.69.2): no client session glue needed; recording still requires the role
-  in the project's write list (A7), and the audit trail still groups a started session's calls under one id.
+- **A task agent needs the read list only** (0.69.2). With the write list as well, `export_definition` hands
+  it the action's database password and `create_definition` lets it run its own query with it. That is by
+  design for a trusted configuration agent; it is not what a task agent should hold. 0.62.13 needed write.
+- **MCP sessions are standing** (0.69.2): no client session glue needed; recording needs the role in the
+  project's read list (A7), and the audit trail still groups a started session's calls under one id.
 - **`create_definition`/`update_definition` require `identifiers.user_id` to equal the caller** (unchanged).
 - **Deleting a definition needs the project's delete role** (unchanged): the builder is refused over MCP;
   deleted over REST as admin.

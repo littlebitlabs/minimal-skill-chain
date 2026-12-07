@@ -1,0 +1,295 @@
+accept round 1
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 2
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 3
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 4
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 5
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 6
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 7
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 8
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 9
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept round 10
+   racer1   201  won
+   racer2   201  won
+   racer3   201  won
+   racer4   201  won
+   racer5   201  won
+   -> not ok: calls that won 5, rows in the database 1
+accept: 0 of 10 rounds had exactly one winner
+limit round 1
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 2
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 3
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 4
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 5
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 6
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 7
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 8
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 9
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit round 10
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 5, rows in the database 5
+limit: 0 of 10 rounds had exactly one winner
+request round 1
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 2
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 3
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 4
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 5
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 6
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 7
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 8
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 9
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request round 10
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   racecust 201  won
+   -> not ok: calls that won 5, rows in the database 5
+request: 0 of 10 rounds had exactly one winner
+pay round 1
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 2
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 3
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 4
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 5
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 6
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 7
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 8
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 9
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay round 10
+   racer1   201  won
+   racer1   201  won
+   -> not ok: calls that won 2, rows in the database 2
+pay: 0 of 10 rounds had exactly one winner
+remind round 1
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 2
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 3
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 4
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 5
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 6
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 7
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 8
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 9
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind round 10
+   rea      201  won
+   ria      201  won
+   -> not ok: calls that won 2, rows in the database 2
+remind: 0 of 10 rounds had exactly one winner

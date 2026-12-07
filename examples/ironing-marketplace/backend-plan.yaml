@@ -1,0 +1,287 @@
+# backend-plan.yaml — ironing marketplace ("book someone to press your clothes") on Minimal 0.69.2
+#
+# limits check (.claude/skills/shared/reference.md §8):
+# 1. one rule = one column of one indexed object: customers.id, providers.id, my_orders.customer_id,
+#    open_requests.provider_id, provider_jobs.provider_id                                       ok
+# 2. only X-User-Id carries identity; no rule on X-Org-Id or any header of our own             ok
+# 3. "requests near me" crosses a relation and a distance, so it lives in a VIEW joining
+#    providers; the rule binds the view's provider_id                                          ok
+# 4. no rule follows a relation or a literal: status='requested' and the radius sit in the
+#    view's WHERE                                                                              ok
+# 5. views are indexed one by one; the project-level index is never used                       ok
+# 6. both projects are created while the database is EMPTY; raw tables get the "none"
+#    template and stay locked                                                                  ok
+# 7. org abbreviation "iron" = 4 chars (max 5)                                                 ok
+# 8. no numeric user_id in definitions                                                         ok
+# 9. the agent gets its OWN project + narrow logins; a trigger keyed on session_user with a
+#    pinned search_path + a unique index hold it; its definition's permission = [builder]      ok
+# 10. logins are ALTERed, never dropped; audit reads filter by .state/run_started              ok
+# 11. one org, no tenant column: not applicable                                                ok
+# 12. the builder reaches Core from inside the stack                                           ok
+
+concept: >-
+  An ironing marketplace. Providers (ironmen and ironing shops) sign up with a location and a
+  service radius; customers sign up too. A customer counts their clothes and asks for a pickup.
+  Every provider whose radius covers the customer sees the request, and exactly one wins it. The
+  order moves requested, accepted, picked_up, pressed, delivered, completed (the customer confirms
+  receipt, and the piece counts must match). Cash on delivery is recorded once per order. An AI
+  agent records one reminder per overdue order and can do nothing else. Prices, limits, hours,
+  radius, durations and contact numbers are settings that people change while it runs. Each
+  provider sets their own price per piece; the customer says the most they will pay.
+
+org:     {id: ironing, name: Ironing Marketplace, abbreviation: iron}
+project: {id: marketplace, name: Marketplace, abbreviation: mkt, database: ironing}
+agent_project: {id: reminders, name: Reminders, abbreviation: rmd}
+space: dev
+stack: {compose_project: msk-ironing, minimal_port: 15145, mcp_port: 15146}
+
+logins:
+  owner: iron_owner            # owns the database, runs the DDL
+  api: iron_api                # registered by the marketplace project; reads ONLY served objects
+  app: iron_app                # the people's actions run with this
+  agent_read: iron_agent_read  # registered by the reminders project; reads the two agent views only
+  agent_act: iron_agent_act    # the remind action runs with this; grants + trigger bound it
+
+audiences:
+  - role: operator
+    users: [omar]                        # runs the marketplace; changes the platform settings
+    reads:
+      - {object: settings, kind: table, rule: null, via: "the one platform settings row"}
+  - role: customer
+    users: [cara, carl, cleo, cody]     # seeded, synthetic
+    reads:
+      - {object: settings, kind: table, rule: null, via: "prices, limits, durations, support number; one row"}
+      - {object: customers, kind: table, rule: id, via: "my own profile"}
+      - {object: providers_near_me, kind: view, rule: customer_id, via: "providers whose radius covers me: name, kind, distance, price per piece; no phone or coordinates"}
+      - {object: my_orders, kind: view, rule: customer_id, via: "orders left-joined to the winning provider's name and phone, and to payments"}
+  - role: provider
+    users: [pia, paul, priya]           # pia 2 km ironman, paul 5 km shop, priya 3 km shop to the east
+    reads:
+      - {object: settings, kind: table, rule: null, via: "same single row"}
+      - {object: providers, kind: table, rule: id, via: "my own profile"}
+      - {object: open_requests, kind: view, rule: provider_id, via: "requested, unexpired orders joined to the providers who can take them now (radius, switched on, open, below job limit, enough pieces, price within the customer's cap); distance, pieces, this provider's price only: no name, phone, address or coordinates"}
+      - {object: provider_jobs, kind: view, rule: provider_id, via: "orders this provider won: customer name, phone, address, counts, due time, payment, reminder"}
+  - role: reminder-agent
+    users: [iron-reminder]
+    reads:
+      - {object: agent_overdue_orders, kind: view, rule: null, via: "accepted, picked_up or pressed orders past due_at; ids, status, due_at only: no customer data"}
+      - {object: agent_reminders, kind: view, rule: null, via: "what the agent has recorded"}
+
+tables: [settings, customers, providers, orders, payments, reminders]
+hidden: [orders, payments, reminders]
+# distance: one plain SQL function distance_km(lat1, lng1, lat2, lng2) (haversine, no PostGIS),
+# distance_km first snaps every point to a cell about 1.1 km square at any latitude (latitude to
+# 0.01 degrees; longitude to 0.01 / cos(snapped latitude) degrees), so no number of moves or
+# fake accounts can pin anyone's address more finely than that; matching is therefore approximate.
+# Check: moving a point inside its 1 km cell changes no distance and no view.
+# used by providers_near_me and open_requests. accept re-checks that same view, so there is one matching rule.
+
+# Everything tunable is data, never a number in the code. Seed values shown.
+settings:
+  platform:                              # one row; the operator changes it with update-settings
+    default_price_per_piece: 10          # for a provider who sets none
+    min_price_per_piece: 5
+    max_price_per_piece: 30
+    pickup_fee: 0                        # flat, per order, platform-wide; fixed at request
+    currency: ""                         # symbol the app prints
+    min_pieces: 1
+    max_pieces: 200                      # per order
+    max_open_orders_per_customer: 3
+    max_active_jobs_per_provider: 5      # accepted, not yet delivered
+    max_radius_km: 20
+    default_radius_km: 3
+    turnaround_hours: 24                 # accept -> due
+    request_expiry_hours: 12             # an untaken request stops being offered
+    reminder_grace_minutes: 0            # late by this much before the agent may remind
+    timezone: UTC                        # opening hours are read in this zone
+    support_phone: "+00 00000 00000"
+    refresh_seconds: 5                   # how often the app polls
+  per_provider:                          # each provider, with update-provider
+    price_per_piece: "empty = platform default; kept inside min/max"
+    radius_km: "required, up to max_radius_km"
+    phone: required
+    accepting: "on/off switch (holiday, busy)"
+    opens_at / closes_at: "empty = always open; may cross midnight"
+    weekly_off: "one weekday, or none"
+    max_active_jobs: "empty = platform limit; can only be lower"
+    min_pieces: "empty = platform minimum; can only be higher"
+    turnaround_hours: "empty = platform value; can only be shorter"
+  per_customer: [name, phone, address, lat, lng]   # with update-customer
+  platform_wins: >-
+    a provider's stored value can never loosen a platform limit. open_requests (and so accept)
+    uses LEAST(radius_km, max_radius_km), LEAST(max_active_jobs, max_active_jobs_per_provider)
+    and GREATEST(min_pieces, platform min_pieces); the price is the provider's (or the default)
+    held between min_price_per_piece and max_price_per_piece; accept uses LEAST(own, platform)
+    turnaround_hours. So lowering a platform limit applies at once to providers already stored.
+    Checks: a looser stored value changes nothing; a lowered platform limit bites on the next call.
+  applies: "fee and the customer's price cap are fixed at request; price per piece and due time at accept; limits, hours and radius are read at the moment of each call"
+
+actions:
+  - name: register-customer
+    uri: accounts/register-customer
+    caller: customer
+    runs_with: iron_app
+    steps:
+      - "who: id = input[X-User-Id]"
+      - "claim: INSERT INTO customers(id, name, phone, address, lat, lng) ON CONFLICT DO NOTHING RETURNING id"
+      - "check: no row -> 'already registered' (424)"
+    race: null
+    guards: ["customers primary key", "CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)"]
+  - name: register-provider
+    uri: accounts/register-provider
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: id = input[X-User-Id]"
+      - "claim: INSERT INTO providers(id, name, phone, kind, lat, lng, radius_km, price_per_piece) ON CONFLICT DO NOTHING RETURNING id (hours and limits: update-provider)"
+      - "check: no row -> 'already registered' (424)"
+    race: null
+    guards: ["providers primary key", "CHECK kind in ('ironman','shop')", "CHECK radius_km > 0", "radius <= settings.max_radius_km", "CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)"]
+  - name: update-customer
+    uri: accounts/update-customer
+    caller: customer
+    runs_with: iron_app
+    steps:
+      - "who: id = input[X-User-Id]"
+      - "write: UPDATE customers SET the whole profile form WHERE id=caller RETURNING id"
+      - "check: no row -> 'register first' (424)"
+    race: null
+    guards: ["CHECK lat between -85 and 85, lng between -180 and 180 (a pole would break the location cells)"]
+  - name: update-provider
+    uri: accounts/update-provider
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: id = input[X-User-Id]"
+      - "write: UPDATE providers SET the whole profile form (radius, phone, switch, hours, limits) WHERE id=caller and radius <= max_radius_km RETURNING id"
+      - "check: no row -> 'register first, or radius too large' (424)"
+    race: null
+    guards: ["CHECK radius_km, limits > 0", "looser values are ignored: see settings.platform_wins"]
+  - name: update-settings
+    uri: settings/update
+    caller: operator
+    runs_with: iron_app
+    steps:
+      - "write: UPDATE settings SET the whole form RETURNING id"
+      - "check: unknown timezone -> refused (424), nothing changed"
+    race: null
+    guards: ["CHECK single row", "CHECK 0 < min_price <= default_price <= max_price", "CHECK pickup_fee >= 0", "CHECK min_pieces <= max_pieces", "CHECK limits and durations > 0"]
+  - name: request-pickup
+    uri: orders/request
+    caller: customer
+    runs_with: iron_app
+    steps:
+      - "who: customer_id = input[X-User-Id]"
+      - "lock: SELECT the caller's customer row FOR UPDATE (so two taps cannot both pass the limit)"
+      - "write: INSERT INTO orders SELECT the caller's address/lat/lng, ?:piece_count, ?:price_cap, fee from settings, 'requested' WHERE pieces and cap within min/max AND open orders < the limit RETURNING id"
+      - "check: no row -> 'register first, pieces or price cap out of range, or too many open orders' (424)"
+    race: {callers: 5, rounds: 10, negative_control: true}   # limit set to 1: exactly one order
+    guards: ["CHECK piece_count > 0", "CHECK price cap > 0", "fee copied from settings, never from the body"]
+  - name: accept
+    uri: orders/accept
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: provider_id = input[X-User-Id]"
+      - "lock: SELECT the caller's provider row FOR UPDATE (so the job limit holds)"
+      - "claim: UPDATE orders SET status='accepted', provider_id, price_per_piece=this provider's price from open_requests, accepted_at, due_at=now()+turnaround WHERE id=?:order_id AND status='requested' AND (order, caller) is in open_requests (platform limits applied there) RETURNING id"
+      - "check: no row -> 'already taken, or you cannot take it now' (424)"
+      - "answer: the order with the customer's name, phone and address (first moment they are visible)"
+    race: {callers: 5, rounds: 10, negative_control: true}   # two races: 5 providers/1 order, 1 provider with limit 1/5 orders
+    guards:
+      - "claim-first UPDATE: only one caller turns requested -> accepted"
+      - "trigger trg_order_provider_fixed: once set, provider_id can never change"
+      - "CHECK: status='requested' exactly when provider_id and price_per_piece are null"
+      - "CHECK price_per_piece <= price_cap on the order: nobody is charged above their cap"
+      - "the price comes from the database, never the body"
+  - name: pick-up
+    uri: orders/pickup
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: provider_id = input[X-User-Id]"
+      - "claim: UPDATE orders SET status='picked_up', picked_up_count=?:piece_count WHERE id AND provider_id=caller AND status='accepted' RETURNING id"
+      - "check: no row -> 'not your order, or not in the accepted step' (424)"
+    race: null
+    guards: ["CHECK picked_up_count > 0", "pickup count <= settings.max_pieces"]
+  - name: press
+    uri: orders/pressed
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: provider_id = input[X-User-Id]"
+      - "claim: UPDATE orders SET status='pressed' WHERE id AND provider_id=caller AND status='picked_up' RETURNING id"
+      - "check: no row -> 'not your order, or not picked up' (424)"
+    race: null
+    guards: []
+  - name: deliver
+    uri: orders/deliver
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: provider_id = input[X-User-Id]"
+      - "claim: UPDATE orders SET status='delivered', delivered_count=?:piece_count WHERE id AND provider_id=caller AND status='pressed' AND picked_up_count=?:piece_count RETURNING id"
+      - "check: no row -> 'count does not match pickup, or not your pressed order' (424)"
+    race: null
+    guards: ["CHECK delivered_count = picked_up_count"]
+  - name: confirm-receipt
+    uri: orders/confirm
+    caller: customer
+    runs_with: iron_app
+    steps:
+      - "who: customer_id = input[X-User-Id]"
+      - "claim: UPDATE orders SET status='completed', received_count=?:piece_count WHERE id AND customer_id=caller AND status='delivered' AND picked_up_count=?:piece_count RETURNING id"
+      - "check: no row -> 'count does not match, or not your delivered order' (424)"
+    race: null
+    guards: ["CHECK received_count = picked_up_count"]
+  - name: record-payment
+    uri: payments/record
+    caller: provider
+    runs_with: iron_app
+    steps:
+      - "who: provider_id = input[X-User-Id]"
+      - "claim: INSERT INTO payments(order_id, amount, method, recorded_by) SELECT id, pickup_fee + picked_up_count*price_per_piece, 'cash', caller FROM orders WHERE id AND provider_id=caller AND status='completed' ON CONFLICT (order_id) DO NOTHING RETURNING id, amount"
+      - "check: no row -> 'not completed, not yours, or already paid' (424)"
+    race: {callers: 2, rounds: 10, negative_control: true}
+    guards: ["unique index uq_payment_per_order", "CHECK amount > 0", "amount computed in SQL, never from the body"]
+  - name: remind
+    uri: reminders/record
+    caller: reminder-agent       # over MCP only; permission lists only the builder (no human door)
+    runs_with: iron_agent_act
+    steps:
+      - "who: agent id = input[X-User-Id]"
+      - "claim: INSERT INTO reminders(order_id, recorded_by) SELECT id, caller FROM orders WHERE id=?:order_id AND status in ('accepted','picked_up','pressed') AND due_at + grace < now() ON CONFLICT (order_id) DO NOTHING RETURNING id"
+      - "check: no row -> 'not overdue, or already reminded' (424)"
+    race: {callers: 2, rounds: 10, negative_control: true}
+    guards:
+      - "unique index uq_reminder_per_order"
+      - "trigger trg_reminder_overdue_only for session_user=iron_agent_act"
+      - "iron_agent_act holds SELECT(id, status, due_at) on orders, SELECT(reminder_grace_minutes) on settings, INSERT on reminders, nothing else"
+
+agent:
+  job: read overdue orders; record exactly one reminder per order; nothing else
+  role: reminder-agent
+  user_id: iron-reminder
+  views: [agent_overdue_orders, agent_reminders]
+  action: remind
+  triggers:
+    - "trg_reminder_overdue_only (BEFORE INSERT ON reminders): when session_user=iron_agent_act, refuse unless the order is undelivered AND past due_at plus the grace"
+  unique:
+    - "uq_reminder_per_order ON reminders(order_id): one reminder per order, ever"
+
+# Built after verify, on the served APIs only (not read by the chain's skills).
+web_app:
+  stack: "plain HTML, CSS and JavaScript; no framework, no build step"
+  server: "one small Python file on 127.0.0.1:15147: serves the pages and forwards API calls to Core"
+  identity: "dev only: persona picker (or sign up as a new id) sets X-User-Id / X-User-Roles; no passwords"
+  location: "preset spots (a small config file) or typed lat/lng; no map tiles, no outside services"
+  operator_screens: [platform settings]
+  customer_screens: [sign up, my profile, providers near me and their prices, request a pickup with a price cap, my orders with status steps and confirm receipt]
+  provider_screens: [sign up, my profile, price and hours, open requests near me, my jobs with next step and record cash]
+  refresh: "polls every settings.refresh_seconds; no push"
+
+builder:
+  role: builder
+  tokens: [mkt-builder, rmd-builder]   # one MCP token per project; deleted at go-live
+
+pause_after_plan: true

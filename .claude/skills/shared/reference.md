@@ -95,8 +95,9 @@ Definitions live at **`$M/minimal/rest/definition/v1`** (not under system):
   Sessions are standing: a bare `tools/call` with no session id works (the server records it under a session
   of its own). `start_ai_session {name, context}` still exists and still groups calls under one session id
   for the audit trail — use it for the agent's work so the trail reads as one session; client session glue is
-  otherwise optional. **Recording needs the caller's role in the project's `project_write_roles`** (and read)
-  or every call fails with "recording this call failed and nothing was executed".
+  otherwise optional. **Recording needs the caller's role in the project's `project_read_roles`** or every
+  call fails with "recording this call failed and nothing was executed". A task agent needs nothing more
+  (0.69.2); the write list is for a trusted configuration agent (0.62.13 needed it for any agent).
 - `scripts/mcp.py` is the client: `mcp.py start-session NAME CONTEXT`, `mcp.py tools`,
   `mcp.py call TOOL 'JSON'`. Env: `MCP_URL`, `MCP_TOKEN_FILE`, `TRANSCRIPT`.
 - Tools seen on 0.69.2 (116 in all): `start_ai_session`, `meta_list_tables` (names every relation, names
@@ -211,17 +212,15 @@ database:               # the definition runs with a NARROW login, not the owner
    NOT auto-catalogued; they enter per `index_project_table` only (see 5).
 7. Org abbreviation: 5 characters at most. Auto API paths carry abbreviations.
 8. A numeric `user_id` in a definition's identifiers must be quoted in the YAML.
-9. An MCP agent must hold the project's write role to work at all. With a `cr--` key the Minimal layer now
-   refuses its escalations: the u-class governance tools (`set_table_lock_mask`, `assign_table_permission`,
-   `update_definition`) answer 401, and it cannot mint a broader token (400). What it still can do: create
-   templates (a `c` operation — harmless until assigned) and read a definition's login password via
-   `export_definition`. So the stance stands: **never trust Minimal's rules alone to bound an MCP agent; its
-   database login is the final line** (a `u`-keyed token would regain those powers, and the password leak is
-   permanent). The agent gets a project of its own with a narrow login; caps live in triggers keyed on
-   `session_user` with a pinned `search_path` (schema-qualified table names, `pg_temp` last) plus unique
-   indexes; its definitions' `permission` names only the builder (no human door in a project the agent can
-   write). Prove the database line with a what-if: a rule-free variant of the agent's YAML, registered by the
-   builder, must still be held by the triggers.
+9. A task agent goes in its project's **read list only** (0.69.2). Then `create_definition`,
+   `create_permission_template` and `export_definition` answer 403, and with a `cr--` key the u-class tools
+   answer 401 and it cannot mint a broader token (400). In the write list it could export the action's
+   database password and run its own query with it. Still **never trust Minimal's rules alone to bound an
+   agent; its database login is the final line**: a project of its own, a narrow login, row security for
+   which rows it sees, triggers keyed on `session_user` with a pinned `search_path` (schema-qualified names,
+   `pg_temp` last) plus unique indexes; its definitions' `permission` names only the builder. Prove the
+   database line with a what-if: a rule-free variant of the agent's YAML, registered by the builder, must
+   still be held.
 10. Audit rows outlive a reset: filter by the run's start timestamp. Never drop and recreate a database role
     (pooled connections keep the old one); ALTER the password instead.
 11. Composite foreign keys `(x_id, tenant_id)` make the database refuse cross-tenant references.
