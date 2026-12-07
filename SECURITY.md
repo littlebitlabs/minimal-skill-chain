@@ -12,4 +12,4 @@ command record masks secret-shaped values. If you find a path where a secret can
 or a log, that is a vulnerability — report it.
 
 The chain runs against a **local** Minimal with no identity gateway. Do not point it at, or expose its output
-on, an internet-reachable Minimal without an identity layer in front (see "Production warning" in the README).
+on, an internet-reachable Minimal without an identity layer in front (see "Going to production" in the README).

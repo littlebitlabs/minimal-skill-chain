@@ -84,20 +84,31 @@ doubles as the regression test for a Minimal upgrade — the 0.69.2 run IS that 
 divergence it caught is in
 [`examples/library-lending/docs/latest-minimal-notes.md`](examples/library-lending/docs/latest-minimal-notes.md).
 
-## Production warning
+## Going to production
 
-The chain runs **Core-direct** with no identity layer: an `X-User-*` header is whatever the caller writes.
-That is fine on a local stack; it is the point of several checks. **Do not expose a built backend — above all
-a money-moving definition — to untrusted callers without an identity gateway in front.** The open-source
-[minimal-auth-resolver](https://github.com/littlebitlabs/minimal-auth-resolver) is that gateway: it verifies
-the caller's credential (any OpenID Connect provider, minted workspace tokens, or your own endpoint) and
-stamps the same identity headers this chain's backends read, and its reference APISIX gateway strips every
-client-sent copy before the engine sees one. Three things to wire: your identity provider's user ids must
-equal the plan's seeded `X-User-Id` values (the row rules bind them), each project gets its own workspace
-slug, and the agent's MCP channel is routed deliberately — it authenticates with Minimal's own
-`LB-Access-Token`, which the resolver would otherwise intercept. The database-login bounds the
-chain builds (triggers, unique indexes, narrow grants) hold even against a spoofed admin header, and the
-worked example proves it, but they are the last line, not the only one.
+The chain runs **Core-direct** on purpose: the engine trusts whatever `X-User-*` headers it is handed, so
+in dev you can *be* anyone with one curl flag — which is exactly how the chain tests its own rules. The
+right mental model for production is not "harden Core" but "identity is a separate layer you put in
+front". That layer is three pieces, each doing the one job it is good at:
+
+- **An identity provider** — Keycloak, Auth0, Okta, Entra ID, Google, any OIDC — answers "who is this",
+  cryptographically. You almost certainly have one already.
+- **A gateway** is the single door. It strips every identity header a client sends (those were never the
+  client's to write) and asks the resolver about each request. A tested APISIX reference config ships
+  with the resolver.
+- **[minimal-auth-resolver](https://github.com/littlebitlabs/minimal-auth-resolver)** is the translator
+  between the two worlds: credential in (an OIDC token, a minted workspace token, or your own endpoint's
+  verdict), identity headers out — the same headers the backends this chain builds already read. Every
+  check fails closed.
+
+Notice what does *not* change: Core, and the backend the chain built. You are only swapping who writes
+the identity headers — the caller in dev, the resolver in production — and making Core reachable through
+the gateway alone. Three things to wire: your identity provider's user ids must equal the plan's seeded
+`X-User-Id` values (the row rules bind them); each project gets its own workspace slug; and the agent's
+MCP channel is routed deliberately — it authenticates with Minimal's own `LB-Access-Token`, which the
+resolver would otherwise intercept. The database-login bounds the chain builds (triggers, unique indexes,
+narrow grants) still hold even against a spoofed admin header — the worked example proves it — but that
+is defense in depth, the last line behind the gateway, not a substitute for it.
 
 ## Repository layout
 

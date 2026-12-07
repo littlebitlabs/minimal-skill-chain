@@ -5,6 +5,15 @@
 ### Changed
 ### Fixed
 
+## [0.6.4] - 2026-12-07
+### Added
+### Changed
+- "Production warning" is now "Going to production": the same facts, told as the deployment recipe —
+  identity is a layer in front of Core, three pieces each doing one job (your OIDC identity provider, the
+  gateway as the single door, minimal-auth-resolver as the credential-to-headers translator) — instead of
+  a warning. Core and the chain-built backend change nothing; SECURITY.md pointer updated.
+### Fixed
+
 ## [0.6.3] - 2026-12-07
 ### Added
 ### Changed
