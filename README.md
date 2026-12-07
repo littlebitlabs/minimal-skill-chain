@@ -88,8 +88,14 @@ divergence it caught is in
 
 The chain runs **Core-direct** with no identity layer: an `X-User-*` header is whatever the caller writes.
 That is fine on a local stack; it is the point of several checks. **Do not expose a built backend — above all
-a money-moving definition — to untrusted callers without an identity gateway in front** (for example Minimal's
-Pitstop gateway, which strips and sets the identity headers from a signed token). The database-login bounds the
+a money-moving definition — to untrusted callers without an identity gateway in front.** The open-source
+[minimal-auth-resolver](https://github.com/littlebitlabs/minimal-auth-resolver) is that gateway: it verifies
+the caller's credential (any OpenID Connect provider, minted workspace tokens, or your own endpoint) and
+stamps the same identity headers this chain's backends read, and its reference APISIX gateway strips every
+client-sent copy before the engine sees one. Three things to wire: your identity provider's user ids must
+equal the plan's seeded `X-User-Id` values (the row rules bind them), each project gets its own workspace
+slug, and the agent's MCP channel is routed deliberately — it authenticates with Minimal's own
+`LB-Access-Token`, which the resolver would otherwise intercept. The database-login bounds the
 chain builds (triggers, unique indexes, narrow grants) hold even against a spoofed admin header, and the
 worked example proves it, but they are the last line, not the only one.
 

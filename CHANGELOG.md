@@ -5,6 +5,15 @@
 ### Changed
 ### Fixed
 
+## [0.6.3] - 2026-12-07
+### Added
+### Changed
+- The production warning now points at a gateway anyone can deploy: the newly public
+  [minimal-auth-resolver](https://github.com/littlebitlabs/minimal-auth-resolver) replaces the Pitstop
+  example, with the three wiring points (user ids match the seeded `X-User-Id` values, one workspace per
+  project, the agent's MCP channel routed deliberately).
+### Fixed
+
 ## [0.6.2] - 2026-12-06
 ### Added
 ### Changed
