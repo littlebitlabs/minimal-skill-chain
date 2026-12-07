@@ -1,0 +1,99 @@
+<svg viewBox="0 0 1060 640" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="What this repo offers: you bring a problem statement, the chain runs ten skills, you get a verified backend with full deliverables">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8b9bb8"/>
+    </marker>
+  </defs>
+
+  <rect width="1060" height="640" rx="12" fill="#0b1220"/>
+
+  <text x="530" y="48" text-anchor="middle" fill="#e6edf7" font-size="22" font-weight="700">One problem statement in — a proven backend out</text>
+  <text x="530" y="74" text-anchor="middle" fill="#8b9bb8" font-size="13">agent-built backends you can trust: every claim is checked against the live stack, never assumed</text>
+
+  <!-- you bring -->
+  <rect x="30" y="104" width="240" height="440" rx="10" fill="#141e33" stroke="#4d3f1f" stroke-width="1.5"/>
+  <text x="150" y="134" text-anchor="middle" fill="#fbbf24" font-size="15" font-weight="700">You bring</text>
+  <text x="46" y="168" fill="#c9d4e8" font-size="12.5">◦ A problem statement —</text>
+  <text x="58" y="186" fill="#c9d4e8" font-size="12.5">one line to a paragraph:</text>
+  <text x="58" y="204" fill="#8b9bb8" font-size="11.5">what it is for, who uses it,</text>
+  <text x="58" y="221" fill="#8b9bb8" font-size="11.5">the invariants that must hold</text>
+  <text x="46" y="254" fill="#c9d4e8" font-size="12.5">◦ Docker + a Minimal licence</text>
+  <text x="46" y="287" fill="#c9d4e8" font-size="12.5">◦ One human pause:</text>
+  <text x="58" y="305" fill="#8b9bb8" font-size="11.5">read the generated plan,</text>
+  <text x="58" y="322" fill="#8b9bb8" font-size="11.5">say go — nothing live exists</text>
+  <text x="58" y="339" fill="#8b9bb8" font-size="11.5">before that</text>
+  <text x="150" y="520" text-anchor="middle" fill="#fbbf24" font-size="11.5" font-style="italic">that is the whole input</text>
+
+  <!-- the chain -->
+  <rect x="320" y="104" width="400" height="440" rx="10" fill="#141e33" stroke="#2b3a5c" stroke-width="1.5"/>
+  <text x="520" y="134" text-anchor="middle" fill="#e6edf7" font-size="15" font-weight="700">The chain runs — ten skills, one order</text>
+
+  <g font-size="12" fill="#e6edf7" text-anchor="middle">
+    <rect x="345" y="152" width="130" height="30" rx="15" fill="#1a2742" stroke="#4d3f1f"/>
+    <text x="410" y="171">plan ⏸ pause</text>
+    <rect x="345" y="196" width="130" height="30" rx="15" fill="#1a2742" stroke="#2b3a5c"/>
+    <text x="410" y="215">model</text>
+    <rect x="345" y="240" width="130" height="30" rx="15" fill="#1a2742" stroke="#2b3a5c"/>
+    <text x="410" y="259">serve</text>
+    <rect x="345" y="284" width="130" height="30" rx="15" fill="#1a2742" stroke="#2b3a5c"/>
+    <text x="410" y="303">govern</text>
+    <rect x="345" y="328" width="130" height="30" rx="15" fill="#1a2742" stroke="#2b3a5c"/>
+    <text x="410" y="347">logic</text>
+    <rect x="345" y="372" width="130" height="30" rx="15" fill="#1a2742" stroke="#3a2b5c"/>
+    <text x="410" y="391">agent</text>
+    <rect x="345" y="416" width="130" height="30" rx="15" fill="#1a2742" stroke="#2b3a5c"/>
+    <text x="410" y="435">go-live</text>
+    <rect x="345" y="460" width="130" height="30" rx="15" fill="#1a2742" stroke="#1f4d35"/>
+    <text x="410" y="479">verify ✓</text>
+  </g>
+  <g stroke="#55637f" stroke-width="1.2">
+    <line x1="410" y1="182" x2="410" y2="196"/><line x1="410" y1="226" x2="410" y2="240"/>
+    <line x1="410" y1="270" x2="410" y2="284"/><line x1="410" y1="314" x2="410" y2="328"/>
+    <line x1="410" y1="358" x2="410" y2="372"/><line x1="410" y1="402" x2="410" y2="416"/>
+    <line x1="410" y1="446" x2="410" y2="460"/>
+  </g>
+
+  <g font-size="11.5" fill="#8b9bb8">
+    <text x="500" y="171">backend-plan.yaml — you read it</text>
+    <text x="500" y="215">schema · seed · a live project</text>
+    <text x="500" y="259">every table is an endpoint</text>
+    <text x="500" y="303">roles · row rules · hidden tables</text>
+    <text x="500" y="339">all-or-nothing APIs,</text>
+    <text x="500" y="355">race test + negative control</text>
+    <text x="500" y="383">an isolated AI-agent project,</text>
+    <text x="500" y="399">bounded by its database login</text>
+    <text x="500" y="435">audit sweep, builder keys deleted</text>
+    <text x="500" y="479">every claim re-proven, read-only</text>
+  </g>
+
+  <text x="520" y="524" text-anchor="middle" fill="#8b9bb8" font-size="11.5">stops on the first FAIL · MCP-first · the record is written as it goes, never reconstructed</text>
+
+  <!-- you get -->
+  <rect x="770" y="104" width="260" height="440" rx="10" fill="#141e33" stroke="#1f4d35" stroke-width="1.5"/>
+  <text x="900" y="134" text-anchor="middle" fill="#34d399" font-size="15" font-weight="700">You get</text>
+  <g font-size="12" fill="#c9d4e8">
+    <text x="786" y="166"><tspan fill="#34d399">✓</tspan> a working backend on a live stack</text>
+    <text x="786" y="196"><tspan fill="#34d399">✓</tspan> VERIFICATION.md — the per-claim</text>
+    <text x="800" y="213" fill="#8b9bb8" font-size="11">table, 30/30 PASS in the worked example</text>
+    <text x="786" y="243"><tspan fill="#34d399">✓</tspan> API collections: Postman · Bruno ·</text>
+    <text x="800" y="260" fill="#8b9bb8" font-size="11">Insomnia · OpenAPI + environments,</text>
+    <text x="800" y="276" fill="#8b9bb8" font-size="11">credential-free by design</text>
+    <text x="786" y="306"><tspan fill="#34d399">✓</tspan> docs/map.html — the backend as</text>
+    <text x="800" y="323" fill="#8b9bb8" font-size="11">a pannable node canvas, claims inline</text>
+    <text x="786" y="353"><tspan fill="#34d399">✓</tspan> the full record: transcript,</text>
+    <text x="800" y="370" fill="#8b9bb8" font-size="11">command log, MCP coverage table</text>
+    <text x="786" y="400"><tspan fill="#34d399">✓</tspan> re-runnable scripts, race harness</text>
+    <text x="800" y="417" fill="#8b9bb8" font-size="11">with its negative control, clean reset</text>
+    <text x="786" y="447"><tspan fill="#34d399">✓</tspan> db/ schema &amp; seed · YAML</text>
+    <text x="800" y="464" fill="#8b9bb8" font-size="11">definitions — plain files, no lock-in</text>
+  </g>
+  <text x="900" y="520" text-anchor="middle" fill="#34d399" font-size="11.5" font-style="italic">everything a hand-off needs</text>
+
+  <!-- arrows between columns -->
+  <line x1="270" y1="324" x2="320" y2="324" stroke="#8b9bb8" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="720" y1="324" x2="770" y2="324" stroke="#8b9bb8" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+  <!-- footer -->
+  <rect x="30" y="564" width="1000" height="48" rx="10" fill="#101a2e" stroke="#2b3a5c" stroke-width="1"/>
+  <text x="530" y="593" text-anchor="middle" fill="#c9d4e8" font-size="12.5">change <tspan fill="#60a5fa">backend-plan.yaml</tspan> and the same chain builds a different backend — the plan carries the content, the skills carry the procedure</text>
+</svg>

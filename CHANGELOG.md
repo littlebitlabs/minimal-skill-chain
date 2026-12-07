@@ -5,6 +5,15 @@
 ### Changed
 ### Fixed
 
+## [0.6.5] - 2026-12-07
+### Added
+- Two README diagrams (`docs/img/`, hand-drawn SVG, no build step, dark canvas readable on both GitHub
+  themes): `what-you-get.svg` — what you bring, the ten-step chain, and every deliverable (verification
+  table, collections, map, records) at a glance; `production-stack.svg` — the complete production stack
+  (callers → gateway → resolver ↔ your IdP → Core → Postgres) with the dev/prod header-writing contrast.
+### Changed
+### Fixed
+
 ## [0.6.4] - 2026-12-07
 ### Added
 ### Changed

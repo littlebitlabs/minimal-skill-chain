@@ -3,7 +3,7 @@ description: Build a verified backend on Minimal with the ten-skill chain in thi
 globs: ["backend-plan.yaml", ".claude/skills/**"]
 alwaysApply: false
 ---
-<!-- generated from minimal-chain-SKILL.md v0.6.4 by scripts/render-agent-skills.sh — do not edit by hand -->
+<!-- generated from minimal-chain-SKILL.md v0.6.5 by scripts/render-agent-skills.sh — do not edit by hand -->
 
 
 # The Minimal skill chain — run it with your agent
