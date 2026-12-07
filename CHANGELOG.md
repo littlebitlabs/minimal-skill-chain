@@ -5,6 +5,14 @@
 ### Changed
 ### Fixed
 
+## [0.6.6] - 2026-12-07
+### Added
+- Light-theme variants of both README diagrams (`docs/img/*-light.svg`); the README now serves each
+  reader's theme via `<picture>` + `prefers-color-scheme` — dark canvas on GitHub dark mode, light
+  otherwise.
+### Changed
+### Fixed
+
 ## [0.6.5] - 2026-12-07
 ### Added
 - Two README diagrams (`docs/img/`, hand-drawn SVG, no build step, dark canvas readable on both GitHub

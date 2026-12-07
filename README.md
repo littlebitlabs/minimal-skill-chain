@@ -8,7 +8,10 @@ and an audit sweep — each step proven by a check script that prints `ok` or `F
 The skills carry the *procedure*; one file, `backend-plan.yaml`, carries the *content*. Change the plan and the
 same chain builds a different backend.
 
-![What you bring, what the chain runs, what you get](docs/img/what-you-get.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/what-you-get.svg">
+  <img alt="What you bring, what the chain runs, what you get" src="docs/img/what-you-get-light.svg">
+</picture>
 
 ```
 problem statement
@@ -93,7 +96,10 @@ in dev you can *be* anyone with one curl flag — which is exactly how the chain
 right mental model for production is not "harden Core" but "identity is a separate layer you put in
 front". That layer is three pieces, each doing the one job it is good at:
 
-![The production stack: callers, gateway, resolver, your IdP, Minimal Core, Postgres](docs/img/production-stack.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/production-stack.svg">
+  <img alt="The production stack: callers, gateway, resolver, your IdP, Minimal Core, Postgres" src="docs/img/production-stack-light.svg">
+</picture>
 
 - **An identity provider** — Keycloak, Auth0, Okta, Entra ID, Google, any OIDC — answers "who is this",
   cryptographically. You almost certainly have one already.
