@@ -46,10 +46,10 @@ name come from `backend-plan.yaml`, never from this file.
 | Operation | Call | Notes |
 |---|---|---|
 | Create org | `POST /org` | **Server key only**: headers `X-Server-Key`, `X-User-Id: sys:<admin>`, `X-User-Roles: admin`. Body: `org_id`, `name`, `abbreviation` (**5 chars max**), `admin_email`, `admin_name`, `address`, `state`, `country`, `pin_code`, `org_read_roles`, `org_write_roles`, `org_delete_roles`, `project_create_roles`. → 201 |
-| Create project | `POST /project` | Five admin headers. Body: `org_id`, `project_id`, `name`, `abbreviation`, `description`, `database: [{host_details: [{host, port}], username, password, db_name, db_type: "postgres", ssl_mode: "disable"}]`, `project_read_roles`, `project_write_roles`, `project_delete_roles`. → 201. **Core then watches the registered database**: every table (not views) enters the catalog moments after its `CREATE TABLE`, fully locked (lock_mask 4095 — every verb, every channel). |
+| Create project | `POST /project` | Five admin headers. Body: `org_id`, `project_id`, `name`, `abbreviation`, `description`, `database: [{host_details: [{host, port}], username, password, db_name, db_type: "postgres", ssl_mode: "disable"}]`, `project_read_roles`, `project_write_roles`, `project_delete_roles`. → 201. `port` is a **string** (`"5432"`): a number is refused (400). **Core then watches the registered database**: every table (not views) enters the catalog moments after its `CREATE TABLE`, fully locked (lock_mask 4095 — every verb, every channel). |
 | Update project | `PUT /project` | e.g. role lists. → 200 |
 | Create space | `POST /space` | Body is a **list**: `[{space_id, org_id, project_id, name, description, email}]` → 201 |
-| MCP on for a space | `PATCH /space/mcp` | **Server key** + five headers; body `{space_id, org_id, project_id, enabled: true}` → 200 |
+| MCP on for a space | `PATCH /space/mcp` | **Server key** + five headers, with `X-User-Id: sys:<admin>` (a plain id: 403 "requires a provisioning-system caller"); body `{space_id, org_id, project_id, enabled: true}` → 200 |
 | Index whole project | `POST /project/index` | → 202 (async). Redundant now that tables are auto-catalogued (and its governance effect is untested on 0.69.2): do not use; index per object instead. |
 | Index one object | `POST /project/table/index?db_type=postgres&schema=<db>&table=<t>` | → 200, `"indexed":"created"` or `"refreshed"`, `table_type` TABLE or VIEW, and the object's `lock_mask` (4091 after indexing: direct read open). Views enter the catalog **only** this way. Re-index after ALTER (a stale read answers 417). |
 | Permission template | `POST /permission/template` | Body: `name`, `description`, and one role list per verb per channel: `auto_api_*_roles` (direct), `mcp_*_roles` (agent), `m2m_*_roles` (machine), each of `create/read/update/delete`; `override_similar_template_warning`. **An empty list means nobody.** → 201, `template_id` |
@@ -60,7 +60,7 @@ name come from `backend-plan.yaml`, never from this file.
 | Read a rule | `GET /project/table/rls?db_type=postgres&schema=<db>&table=<t>` | → 200, `rls_column_name` |
 | Governance sweep | `GET /project/table/permission/all?ps=50&pg=0` | every catalogued object with template and locked ops |
 | Tokens sweep | `GET /access/token/all?ps=50&pg=0` | name, owner, roles, key_type, expires_at |
-| Audit trail | `GET /audit/logs?ps=200&pg=<n>` | five headers; every call, refused ones included, with `user_id`, `session_id`, `method`, `status_code`, `uri`, `start_epoch`. Rows outlive a reset: filter by a `run_started` timestamp from `.state/`. |
+| Audit trail | `GET /audit/logs?ps=<n>&pg=<p>` | five headers; every call, refused ones included, with `user_id`, `session_id`, `method`, `status_code`, `uri`, `start_epoch`. Rows outlive a reset: filter by a `run_started` timestamp from `.state/`. **Do not page through it** (0.69.2): pages overlap and skip rows (the order is not on a unique key), so a refused call can go unseen. Read one large page (`ps=5000` returned a 2,780-row trail whole) and filter by `user_id` / `start_epoch`. |
 | Delete org | `DELETE /org` | **Server key** + `X-Org-Id`. Removes the org and everything under it in Minimal (not the database). |
 
 Definitions live at **`$M/minimal/rest/definition/v1`** (not under system):
@@ -137,7 +137,7 @@ identifiers:            # where it lives; a NUMERIC user_id must be quoted
   feature_id: <group>
   space_id: <space>
   user_id: <builder-id>
-permission:             # roles that may call it on the direct channel; admin-only = no human door
+permission:             # roles that may call it on the direct channel; the agent's action names only the builder = no human door
   - <role>
 mcp:                    # only on a definition exposed to an agent
   enabled: true

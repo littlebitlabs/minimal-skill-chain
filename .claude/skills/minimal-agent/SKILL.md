@@ -1,6 +1,6 @@
 ---
 name: minimal-agent
-description: Chain step 6 - an AI agent over MCP, bounded by its database login, never by rules it can rewrite. A project of its own, narrow logins, triggers keyed on session_user with a pinned search_path, unique indexes, one governed action exposed over MCP. Checks the agent's reads, the cap, the escalations (Minimal's key_type gate refuses them, and Postgres holds even a rule-free definition), and the audit record.
+description: Chain step 6 - an AI agent over MCP, bounded by its database login, never by rules it can rewrite. A project of its own, narrow logins, triggers keyed on session_user with a pinned search_path, unique indexes, one governed action exposed over MCP. Checks the agent's reads, its limits (a cap, where the plan has one), the escalations (Minimal's key_type gate refuses them, and Postgres holds even a rule-free definition), and the audit record.
 ---
 
 # minimal-agent — the agent step
@@ -26,12 +26,13 @@ the YAML's rules are gone.
    login sees only the rows it may act on (`CREATE POLICY ... USING (current_user <> '<agent_act>' OR <the
    rows it may act on>)`). Then the **triggers**: keyed `session_user = '<agent_act>'`,
    `SET search_path = pg_catalog, public, pg_temp`, schema-qualified table names (a temp table must not
-   stand in — check it), enforcing the plan's `agent.triggers` (the claim shape, the cap, kind
+   stand in — check it), enforcing the plan's `agent.triggers` (for example the claim shape, a cap, kind
    restrictions); the plan's `agent.unique` indexes are already in `db/guards.sql` or added here.
 2. **Straight-to-Postgres checks** (`psql_try`, before Minimal is even involved): agent_read reads a view →
    rows; reads a raw table → `permission denied`; writes a view → denied. agent_act: counts zero rows outside
    the ones it may act on; each trigger message in
-   turn (wrong kind, above cap, not claimed first, more than the source row), and the temp-table shadowing
+   turn, one per line of the plan's `agent.triggers` (for example wrong kind, above a cap, not claimed first,
+   more than the source row), and the temp-table shadowing
    attempt → the trigger still refuses.
 3. **The agent's project**: REST/MCP per probe — create the project registering `logins.agent_read`,
    read list `admin,builder,<agent role>`, **write list `admin,builder`**, delete
@@ -49,17 +50,23 @@ the YAML's rules are gone.
    sessions", AND a bare `tools/call` fails with the recording error (sessions are standing, §6 — the role
    gate must hold both doors); put it back.
 7. **The governed action**: the plan's agent definition in THIS project — `mcp.enabled: true`,
-   `mcp_roles: [<agent role>]`, `permission: [admin]` (no human door), runs with `logins.agent_act`,
-   claim-first, the cap in the SQL. Register (MCP-first; coverage row).
+   `mcp_roles: [<agent role>]`, `permission: [builder]` (no human door), runs with `logins.agent_act`,
+   claim-first, the plan's limits (a cap, if it names one) in the SQL. Register (MCP-first; coverage row).
 8. **The agent at work** (one session for the whole chapter — `start_ai_session` groups it on the audit
    trail, §6 — via `mcp.py` with `.state/agent_token`; also prove once that a bare `tools/call` with no
    session id works, the standing session):
    - `meta_list_tables` (names only — note it names every relation);
    - `auto_read_rows` on each agent view → rows; on a raw table → refused (403 locked — raw tables sit at
      lock_mask 4095 in this project);
-   - `call_api` the action within the cap → ok; `sqlq` the written row;
-   - above the cap → refused, nothing written; at the cap exactly → ok;
+   - `call_api` the action on a target it may act on → ok; `sqlq` the written row;
+   - a target it may not act on (wrong kind, not claimed first) → refused, nothing written; and, if the plan
+     names a numeric cap: above it → refused, nothing written; exactly at it → ok;
    - a second call on the same target → refused (the unique index / claim);
+   - **the race**, if the plan gives the action a `race:`: the same call from N callers at once, exactly one
+     wins. Add the action to the logic step's `scripts/race.py` (`race.py <action> <rounds>`), save
+     `docs/race-<action>.out.txt`, `ok` only on "N of N rounds had exactly one winner"; its negative control
+     joins `scripts/race-unguarded.sh` (the `-unguarded` variant, guards off, the double win must appear,
+     guards back);
    - `auto_update_rows` / delete attempts on views and tables → refused.
 9. **The escalations** (the step that earns the chapter): as the agent, every door in turn —
    - `create_access_token` asking for a wider key → **400** "key_type may not grant a letter the presenting
@@ -73,8 +80,9 @@ the YAML's rules are gone.
      the agent's YAML with the guard SQL stripped, and the call that breaks the rule → **row security or the
      trigger refuses** (424), rows unchanged (`same`). The builder puts the definition back.
 10. **The audit record**: REST `GET /audit/logs` (refused over MCP — coverage row), filter `user_id` = the
-    agent, `session_id` = the latest, `start_epoch` ≥ `run_started`: the reads, the action's writes, every
-    refused call and every refused escalation are all there under one session id (`same` on the expected set).
+    agent, `session_id` = the latest, `start_epoch` ≥ `run_started`, read in ONE large page (§3: paging the
+    trail can skip rows): the reads, the action's writes, every refused call and every refused escalation are
+    all there under one session id (`same` on the expected set).
 
 ## Output
 `db/agent.sql`, `definitions/<agent action>.yaml`, `scripts/06-agents.sh` (ran clean), `.state/agent_token`,

@@ -24,9 +24,9 @@ Read `shared/reference.md` §3, §6 and the whole plan. Write **`scripts/09-go-l
    FAIL if any live token has no expiry, holds `admin` or `builder`, or is broader than its job
    (the audience tokens read-only, the agent token `cr--` — read and act, §2).
 6. **The audit trail holds the run**: REST `GET /audit/logs` (refused over MCP), rows since
-   `.state/run_started`: the model/serve/govern milestones, the definitions' calls (201s and 424s), the
-   agent's session (its refusals and tampering included). `same` on an expected-set check like the agent
-   step's, but spanning the run.
+   `.state/run_started`, read in ONE large page (§3: paging the trail can skip rows): the model/serve/govern
+   milestones, the definitions' calls (201s and 424s), the agent's session (its refusals and tampering
+   included). `same` on an expected-set check like the agent step's, but spanning the run.
 
 ## Output
 `scripts/09-go-live.sh` (ran clean), builder tokens gone, coverage rows for the sweep calls.

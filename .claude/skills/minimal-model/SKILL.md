@@ -9,8 +9,9 @@ Read `.claude/skills/shared/reference.md` (§1–5, §8) and `backend-plan.yaml`
 orchestrator's pre-flight, recorded in `docs/commands.md` part 1). Everything below lands in
 **`scripts/02-model.sh`**: write it from this procedure with the plan's names, run it, and it must end
 `all checks passed`. Scripts source `scripts/lib.sh` — on the first step, copy it from
-`.claude/skills/shared/lib.sh`, fill `__STACK__`, `__ORG__`, `__PROJECT__`, `__SPACE__`, `__DB__` from the
-plan, and copy `shared/mcp.py` to `scripts/mcp.py`.
+`.claude/skills/shared/lib.sh`, fill `__STACK__`, `__MINIMAL_PORT__`, `__MCP_PORT__` (the plan's `stack:`),
+`__ORG__`, `__PROJECT__`, `__SPACE__`, `__DB__` from the plan, and copy `shared/mcp.py` to `scripts/mcp.py`.
+The ports have no default on purpose: every call must reach the plan's stack, never whatever listens on 3045.
 
 ## Procedure
 1. Record the run's start: `state_put run_started "$(date -u +%Y-%m-%dT%H:%M:%SZ)"` (the audit trail outlives
@@ -20,15 +21,17 @@ plan, and copy `shared/mcp.py` to `scripts/mcp.py`.
    If a role exists, ALTER its password instead (never drop and recreate: pooled connections, §8.10).
 3. **Org** — REST with the server key (`coverage` row: REST, "server-key operation, no MCP tool"). Body per
    reference §3; `project_create_roles: "admin"`.
-4. **Project** — registers the database with **`logins.api`** and the plan's project role lists **plus the
-   builder role** in read and write (the builder's MCP door needs it, §6). Create it **while the database is
-   still empty** (clean order: tables created after registration are auto-catalogued fully locked, §8.6).
+4. **Project** — registers the database with **`logins.api`** (host `postgres`, `port` the string `"5432"`)
+   and the role lists read `admin,builder`, write `admin,builder`, delete `admin` (the builder's MCP door needs
+   read and write, §6). Create it **while the database is still empty** (clean order: tables created after
+   registration are auto-catalogued fully locked, §8.6).
    Then the space (body is a list). Both REST: no token exists yet to speak MCP
    (coverage rows: "bootstrap - no credential channel yet").
-5. **MCP on** for the space (`PATCH /space/mcp`, server key; coverage: REST, server-key operation), then the
-   **builder's MCP token**: `POST /access/token` with five headers (`X-User-Id: <builder>` — a plain id, no
+5. **MCP on** for the space (`PATCH /space/mcp`, server key and `X-User-Id: sys:<admin>`, §3; coverage: REST,
+   server-key operation), then the **builder's MCP token**: `POST /access/token` with five headers
+   (`X-User-Id: <builder>` — a plain id, no
    `mcp:` prefix needed; `X-User-Roles: builder`), `{"roles": "builder", "key_type": "crud", "token_type": "mcp",
-   "expires_in_days": 7}` → `.state/builder_box_token` (named for the project). REST (bootstrap). Start an
+   "expires_in_days": 7}` → `.state/builder_<project>_token` (the default `MCP_TOKEN_FILE` in `lib.sh`). REST (bootstrap). Start an
    MCP session (`mcp.py start-session`) and `mcp.py tools` → write the full tool list with annotations to
    `.state/mcp_tools.json`; seed `docs/mcp-coverage.md` with its header. From here on, **every operation
    checks the tool list first** (MCP-first, §6).
@@ -52,5 +55,5 @@ plan, and copy `shared/mcp.py` to `scripts/mcp.py`.
 
 ## Output
 `scripts/lib.sh`, `scripts/mcp.py`, `db/schema.sql`, `db/seed.sql`, `db/roles.sql`, `scripts/02-model.sh`
-(ran clean), `.state/` entries (`run_started`, passwords, `builder_box_token`, `mcp_tools.json`),
+(ran clean), `.state/` entries (`run_started`, passwords, `builder_<project>_token`, `mcp_tools.json`),
 `docs/mcp-coverage.md` seeded with the bootstrap rows.

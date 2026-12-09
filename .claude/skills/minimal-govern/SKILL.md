@@ -5,7 +5,7 @@ description: Chain step 4 - who may do what. Permission templates (a role list p
 
 # minimal-govern — the govern step
 
-Read `shared/reference.md` §3, §5, §6, §8.1–5 and the plan's `audiences`, `views`, `hidden`. Write
+Read `shared/reference.md` §3, §5, §6, §8.1–5 and the plan's `audiences` (their `reads`) and `hidden`. Write
 **`scripts/04-govern.sh`** with the three gates in this order, run it, `all checks passed`.
 
 **MCP-first:** templates (`create_permission_template`), assignments (`assign_table_permission`) and table
@@ -38,8 +38,9 @@ templates and rules **before** locking the verbs the builder channel needs, or l
      → 200 each.
 7. **Checks, the heart of the step**:
    - **Each audience's visible row ids match the plan exactly**: for every seeded user of every audience,
-     read each of their objects (`fc=id&oy=id.as`) and `same` the id list against the plan's seed design.
-     Two users of the same role must see different rows where the rule differs.
+     read each of their objects (`fc=id&oy=id.as`) and `same` the id list against what `db/seed.sql` and the
+     plan's `reads[].via` say that user sees. Two users of the same role must see different rows where the
+     rule differs.
    - Cross-door refusals: each audience reading another audience's object → **403**.
    - Hidden tables still hidden: **403** "locked for read for every caller" (auto-catalogued fully locked,
      §8.6 — only a nonexistent name answers 412).

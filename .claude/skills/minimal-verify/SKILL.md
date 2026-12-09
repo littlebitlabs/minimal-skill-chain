@@ -24,7 +24,9 @@ exception), run races, or write rows. The creating checks are evidenced by their
 (`docs/race*.out.txt`, the transcript) — point at them, don't repeat them.
 
 ## 2. The record (`VERIFICATION.md`)
-One table row per claim across ALL steps: **Claim | Command | Result | PASS/FAIL**. Write it from what
+One table row per claim across ALL steps, five columns with `#` first: **# | Claim | Command | Result |
+PASS/FAIL**. The map reads exactly this shape: a `|` inside a cell drops the row, and a card turns green only
+when a claim names the object or action by its exact name. Write it from what
 actually ran (the transcript), not from intentions. Then two sections:
 - **Cannot / not as expected** — everything Minimal refused or did differently than a reader would expect,
   with the real answer (the 400 on relation rules and X-Org-Id, the MCP refusals, the agent's powers, every
@@ -38,8 +40,9 @@ definitions: the four formats minimal-pitstop ships per dataset — Postman v2.1
 Insomnia (v4 export) and OpenAPI 3.0 — with an environment for the first three (Postman's own file,
 Bruno's `environments/local.bru`, a resource inside the Insomnia export). Credential-free by design: every
 token variable is EMPTY (mint one with the collection's own request, or fill it locally from `.state/`).
-Prove them before handing over: every generated path must appear in `docs/transcript.md`, and the read
-requests must answer 200 on the live stack with a `.state/` token. Never commit a filled environment.
+Prove them before handing over: every generated path must appear in `docs/transcript.md` (the stack's
+health requests, recorded in the pre-flight, may be in `docs/commands.md` instead), and the read requests
+must answer 200 on the live stack with a `.state/` token. Never commit a filled environment.
 
 ## 4. The backend map
 `python3 .claude/skills/shared/export-map.py` writes `docs/map.html` from the plan and the finished

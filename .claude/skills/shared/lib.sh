@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Shared helpers for the step scripts. TEMPLATE: the model skill copies this to scripts/lib.sh and fills the
-# names from backend-plan.yaml (the FILL FROM PLAN line). Every step starts with:  . "$(dirname "$0")/lib.sh"
+# names and ports from backend-plan.yaml (the FILL FROM PLAN lines). Every step starts with:  . "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 COMPOSE_DIR=${COMPOSE_DIR:-$ROOT/minimal-setup/compose}        # where minimal-setup's setup.sh was run
 STACK=${STACK:-__STACK__}                                      # compose project name: every docker compose call names it (-p)
-M=${MINIMAL_URL:-http://127.0.0.1:${MINIMAL_PORT:-3045}}       # the Minimal API
-MCP=${MCP_URL:-http://127.0.0.1:${MCP_PORT:-3046}/minimal/mcp/rpc/v1}
+MINIMAL_PORT=${MINIMAL_PORT:-__MINIMAL_PORT__} MCP_PORT=${MCP_PORT:-__MCP_PORT__}   # the plan's stack ports: FILL FROM PLAN, no default
+M=${MINIMAL_URL:-http://127.0.0.1:$MINIMAL_PORT}       # the Minimal API
+MCP=${MCP_URL:-http://127.0.0.1:$MCP_PORT/minimal/mcp/rpc/v1}
 STATE=$ROOT/.state                                             # ids, passwords and tokens made by the steps (git-ignored)
 ORG=__ORG__ PROJECT=__PROJECT__ SPACE=__SPACE__ DB=__DB__      # FILL FROM PLAN (backend-plan.yaml)
 umask 077
@@ -35,7 +36,7 @@ mask() {
     [ -z "$v" ] || args+=(-e "s#$v#\$$n#g")
   done
   sed -E "${args[@]}" \
-         -e "s#127\.0\.0\.1:${MINIMAL_PORT:-3045}#127.0.0.1:3045#g" -e "s#127\.0\.0\.1:${MCP_PORT:-3046}#127.0.0.1:3046#g" \
+         -e "s#127\.0\.0\.1:$MINIMAL_PORT#127.0.0.1:3045#g" -e "s#127\.0\.0\.1:$MCP_PORT#127.0.0.1:3046#g" \
          -e "s#(LB-Access-Token: )[^ '\"]+#\1\$TOKEN#g" -e 's#("access_token": *")[^"]+#\1<token>#g'
 }
 q() { case $1 in *\'*) printf '"%s"' "$1" ;; *) printf "'%s'" "$1" ;; esac; }       # quote one argument for the transcript
@@ -121,6 +122,13 @@ state_get() { [ -f "$STATE/$1" ] && cat "$STATE/$1" || true; }
 state_put() { printf '%s' "$2" > "$STATE/$1"; }
 # secret NAME  ->  the stored secret, created if missing
 secret() { [ -n "$(state_get "$1")" ] || state_put "$1" "$(openssl rand -hex 12)"; state_get "$1"; }
+# render FILE  ->  a definition (FILE is relative to the repo) with every __NAME__ filled from .state/<name>; printed, never written down
+render() {
+  python3 -c '
+import os, re, sys
+fill = lambda m: open(os.path.join(sys.argv[2], m.group(1).lower())).read().strip()
+print(re.sub(r"__([A-Z0-9_]+)__", fill, open(sys.argv[1]).read()), end="")' "$ROOT/$1" "$STATE"
+}
 
 # ---- the MCP-first rule --------------------------------------------------------------------------------------------
 # coverage OPERATION CHANNEL HOW WHY   ->  one row in docs/mcp-coverage.md (the probe's deliverable)

@@ -12,7 +12,9 @@ Read `shared/reference.md` §2, §4–5 and the plan's `audiences`. Write **`scr
 All reads are the **direct channel** (Auto API) with raw five headers — that is the channel's meaning; MCP
 reads belong to the agent step (one coverage row saying exactly that).
 
-1. **Read as the builder/admin**: the first served table, `ps=3&pg=0&oy=id.as` → 200, the seeded rows in order.
+1. **Read as a seeded user of the first audience** (not as admin: govern's templates grant only the
+   audiences' roles, and this step must stay re-runnable): the first served table, `ps=3&pg=0&oy=id.as` → 200,
+   the seeded rows in order.
 2. **Paging is mandatory**: page 0, page 1, then the page past the data → 200 `[]`; the same URL with no
    `ps`/`pg` → **406**.
 3. **Columns, order, filter**: `fc=` two or three columns, `oy=<col>.as`, one `<col>=eq.<val>` filter → 200,

@@ -22,8 +22,8 @@ definitions, the guards and the race harness; run it; `all checks passed`.
      everything before is rolled back. Computed values (prices, totals) come from step results, not the body.
    - Then the writes, last one un-omitted (the answer).
    - `config`: `rollback_version: "1"`, `coalesce: false` (never collapse racing calls), `cache_result: false`.
-   - `database`: `logins.app`, password placeholder `__NAME__` filled from `.state/` at register time
-     (`render` + `sed`), host `postgres`, port `"5432"`.
+   - `database`: `logins.app`, password placeholder `__NAME__` filled from `.state/<name>` at register time
+     (`render FILE` from `lib.sh` prints the YAML filled), host `postgres`, port `"5432"`.
    - Register **MCP-first**: `create_definition {document: <yaml string>}` through the builder session;
      fallback REST `POST /minimal/rest/definition/v1` (`Content-Type: application/x-yaml`); coverage row
      either way. `has` the `final_url`.

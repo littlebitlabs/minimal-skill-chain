@@ -7,11 +7,16 @@
 
 Environment: MCP_URL (default http://127.0.0.1:3046/minimal/mcp/rpc/v1), MCP_TOKEN_FILE (the access token; default
 .state/mcp_token), TRANSCRIPT (a file to append the equivalent curl command and the answer to). Never prints the token.
+
+A refusal at the HTTP level (a 4xx: bad token, key_type, role) comes back like any other refusal, as
+{"isError": true, "result": {"http_status": ..., "body": ...}}. A server fault (5xx) or no answer is not a refusal:
+the script stops with one readable line.
 """
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,8 +39,17 @@ def rpc(method, params=None, session=True):
     if session and sid:
         headers["X-Session-Id"] = sid
     req = urllib.request.Request(URL, json.dumps(body).encode(), headers)
-    with urllib.request.urlopen(req, timeout=120) as r:
-        raw = r.read().decode()
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            raw = r.read().decode()
+    except urllib.error.HTTPError as e:  # the server answered, with a refusal or a fault
+        text = e.read().decode(errors="replace")[:600]
+        trace(body, sid if session else "", "%s  %s" % (e.code, text))  # the shape lib.sh's req records: STATUS  BODY
+        if e.code >= 500:  # a fault is not a refusal: stop, or a refusal check would pass on a broken server
+            sys.exit("MCP answered %s: %s" % (e.code, text))
+        return {"jsonrpc": "2.0", "id": 1, "error": {"http_status": e.code, "body": text}}
+    except urllib.error.URLError as e:  # nothing answered (stack down, wrong port): not a refusal either
+        sys.exit("cannot reach %s: %s" % (URL, e.reason))
     answer = raw
     for line in raw.splitlines():  # the server may answer as a server-sent event
         if line.startswith("data:"):
@@ -94,7 +108,11 @@ def main():
         print(json.dumps({"isError": False, "result": {"session_id": sid}}))
         return 0
     if cmd == "tools":
-        tools = rpc("tools/list")["result"]["tools"]
+        out = rpc("tools/list")
+        if "error" in out:
+            print(json.dumps({"isError": True, "result": out["error"]}))
+            return 1
+        tools = out["result"]["tools"]
         print(json.dumps({"count": len(tools), "tools": {t["name"]: (t.get("annotations") or {}).get("destructiveHint") for t in tools}}))
         return 0
     if cmd == "call":

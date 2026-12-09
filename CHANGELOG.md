@@ -5,6 +5,37 @@
 ### Changed
 ### Fixed
 
+## [0.7.3] - 2026-12-10
+### Added
+- `shared/lib.sh` gets the `render FILE` helper the logic skill already named: it prints a definition with every
+  `__NAME__` filled from `.state/<name>`, so the secret is never written to a file. A missing state file stops
+  the step with an error.
+- `scripts/check-release.py`: the release check. Run after a version bump, it fails on any reference that still
+  points at an older version: `VERSION` against the last tag, the CHANGELOG (nothing left under `[Unreleased]`,
+  released sections unchanged since their tag), the rendered `agent-skills/`, the examples' generated
+  collections (their OpenAPI `info.version` is `VERSION`), and any other `X.Y.Z` number in the tree that is
+  neither `VERSION` nor a known baseline or format number.
+### Changed
+- The audit trail is read in one large page, not page by page: on Core 0.69.2 paging it repeats some rows and
+  skips others, so a refused call can go unseen. Reference §3, the agent step and the go-live step say so.
+- `scripts/sync-public.sh` refuses to sync while the release check fails.
+### Fixed
+- Step scripts no longer default to ports 3045/3046, which could aim a run's API calls at another Minimal on the
+  default ports: `shared/lib.sh` takes `__MINIMAL_PORT__` and `__MCP_PORT__` from the plan's `stack:` (the model
+  skill fills them), and an unfilled placeholder fails closed (private issue 2).
+- `mcp.py` no longer crashes with a traceback on a refused call: an HTTP-level refusal (4xx) is answered like any
+  other refusal, `{"isError": true, "result": {"http_status", "body"}}`, so `mcp_refused` and `mcp_ok` print an
+  `ok` or `FAIL` line. A server fault (5xx) or no answer stops with one readable line and never counts as a
+  refusal; `mcp.py tools` reports an error answer instead of a `KeyError` (private issue 3).
+- Skill text that disagreed with itself or with the examples (private issue 4):
+  - the agent's action names only the builder in `permission` (the agent skill said `admin`, and so did a YAML
+    comment in the reference); a cap is checked only where the plan names one; the agent step gets a race bullet;
+  - the model step names the builder token file `builder_<project>_token`, the string port `"5432"`, the project
+    role lists, and the `sys:<admin>` user that MCP-on needs; govern points at `db/seed.sql` and `reads[].via`
+    instead of plan sections that do not exist;
+  - serve reads as a seeded user of the first audience, so the step can be re-run after govern;
+  - verify says the claims table has five columns, `#` first, and that health requests may sit in `commands.md`.
+
 ## [0.7.2] - 2026-12-07
 ### Added
 ### Changed

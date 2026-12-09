@@ -3,7 +3,8 @@
 # as one snapshot commit. The public repository carries its own history, so nothing from this
 # repo's history ever goes public — and the RULES for what stays private live in ONE place:
 # the export-ignore lines of .gitattributes. `git archive` drops those paths itself; this
-# script only verifies and refuses to run without the rules (fail closed).
+# script only verifies and refuses to run without the rules (fail closed). It also runs
+# scripts/check-release.py first and refuses to sync while that check fails.
 #
 #   usage: scripts/sync-public.sh <path-to-public-clone> [commit message]
 #
@@ -20,6 +21,9 @@ git diff --quiet && git diff --cached --quiet || { echo "working tree dirty — 
 RULES=$(git show HEAD:.gitattributes 2>/dev/null | awk '$2 == "export-ignore" {print $1}') || true
 printf '%s\n' "$RULES" | grep -qx 'PLAN.md'   || { echo "ABORT: .gitattributes in HEAD does not export-ignore PLAN.md — the sync rules are missing" >&2; exit 1; }
 printf '%s\n' "$RULES" | grep -qx 'MEMORY.md' || { echo "ABORT: .gitattributes in HEAD does not export-ignore MEMORY.md — the sync rules are missing" >&2; exit 1; }
+
+# The release check: no reference to an older version, nothing generated out of date. Fail closed here too.
+python3 scripts/check-release.py || { echo "ABORT: the release check failed — fix it, commit, then sync" >&2; exit 1; }
 
 VERSION=$(cat VERSION)
 MSG=${2:-"release: v$VERSION"}
