@@ -133,6 +133,12 @@ is defense in depth, the last line behind the gateway, not a substitute for it.
 - `examples/ironing-marketplace/` — the richest one: a two-sided marketplace with a web app, a step-by-step
   story with screenshots.
 
+## From our blog
+
+- [When the governed path becomes the easiest path](https://littlebitlabs.github.io/agents-vs-databases/posts/governed-path-easiest-path/)
+- [What an agent passes through before it touches your data](https://littlebitlabs.github.io/agents-vs-databases/posts/what-an-agent-passes-through/)
+- [All posts: Agents vs Databases](https://littlebitlabs.github.io/agents-vs-databases/)
+
 ## Security
 
 See [SECURITY.md](SECURITY.md). Never commit `.state/`, `.env.local` or a Minimal server key.

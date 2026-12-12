@@ -1,4 +1,4 @@
-<!-- generated from minimal-chain-SKILL.md v0.7.3 by scripts/render-agent-skills.sh — do not edit by hand -->
+<!-- generated from minimal-chain-SKILL.md v0.7.4 by scripts/render-agent-skills.sh — do not edit by hand -->
 
 # minimal-chain
 

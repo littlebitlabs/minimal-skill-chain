@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ironing Marketplace \u2014 chain-built backend on Minimal",
-    "version": "0.7.3",
+    "version": "0.7.4",
     "description": "Generated from backend-plan.yaml and definitions/ by export-collections.py. Concept: An ironing marketplace. Providers (ironmen and ironing shops) sign up with a location and a service radius; customers sign up too. A customer counts their clothes and asks for a pickup. Every provider whose radius covers the customer sees the request, and exactly one wins it. The order moves requested, accepted, picked_up, pressed, delivered, completed (the customer confirms receipt, and the piece counts must match). Cash on delivery is recorded once per order. An AI agent records one reminder per overdue order and can do nothing else. Prices, limits, hours, radius, durations and contact numbers are settings that people change while it runs. Each provider sets their own price per piece; the customer says the most they will pay. Credential-free: fill the environment's token variables yourself. WARNING (README): Core-direct has no identity layer \u2014 the X-User-* headers are whatever the caller writes; do not expose this surface to untrusted callers without an identity gateway. The MCP agent channel is JSON-RPC, not REST; it is in the Postman collection only."
   },
   "servers": [

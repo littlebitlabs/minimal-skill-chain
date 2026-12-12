@@ -5,6 +5,12 @@
 ### Changed
 ### Fixed
 
+## [0.7.4] - 2026-12-12
+### Added
+- README: a "From our blog" section near the bottom, linking the Agents vs Databases posts.
+### Changed
+### Fixed
+
 ## [0.7.3] - 2026-12-10
 ### Added
 - `shared/lib.sh` gets the `render FILE` helper the logic skill already named: it prints a definition with every
